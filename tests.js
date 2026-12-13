@@ -55,6 +55,14 @@ test('studio integration',async t=>{
  assert.equal(imported.report.attempts.length,0)
  await call('delete',{id:imported.id})
  await call('plan',{plan:'Agency'});assert.equal((await call('home')).user.plan,'Agency')
+ assert.ok((await call('home')).events.some(x=>x.action==='export'))
+ const next='a-new-long-password'
+ await call('password',{current:'incorrect',next},401)
+ await call('password',{current:credentials.password,next})
+ await call('home',{},401)
+ await call('login',credentials,401)
+ credentials.password=next
+ await call('login',credentials)
  await call('logout');await call('home',{},401)
  await call('register',{...credentials,email:'other@example.org'})
  await call('admin',{},400)

@@ -43,7 +43,7 @@ async function route(){
  }
  if(page==='admin'&&home.admin){main.innerHTML=`<article><h2>Local operations</h2><pre>${esc(JSON.stringify(await api('admin'),null,2))}</pre></article>`;return}
  if(page==='account'){
- main.innerHTML=`<h1>Account</h1><div class="grid"><article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article><article><h3>Plan simulator</h3><p>No payments or invoices. Local test only.</p><select aria-label="Plan" id="plan">${Object.entries(home.plans).map(([k,v])=>`<option ${home.user.plan===k?'selected':''} value="${k}">${k} · ${v} projects</option>`).join('')}</select> ${btn('plan','Apply')}<pre>${home.ledger.map(x=>x.created.slice(0,10)+' '+x.plan).join('\n')}</pre></article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
+ main.innerHTML=`<h1>Account</h1><div class="grid"><article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article><article><h3>Plan simulator</h3><p>No payments or invoices. Local test only.</p><select aria-label="Plan" id="plan">${Object.entries(home.plans).map(([k,v])=>`<option ${home.user.plan===k?'selected':''} value="${k}">${k} · ${v} projects</option>`).join('')}</select> ${btn('plan','Apply')}<pre>${home.ledger.map(x=>x.created.slice(0,10)+' '+x.plan).join('\n')}</pre></article><article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
@@ -104,7 +104,7 @@ main.onsubmit=e=>{
  }
  b.ai=!!b.ai
  const x=await api('new',b);go('project/'+x.id)
- }else{await api(form.id,b);if(form.id==='support'){form.textContent='Ticket saved locally.'}else go('home')}
+ }else{await api(form.id,b);if(form.id==='support'){form.textContent='Ticket saved locally.'}else go(form.id==='password'?'login':'home')}
  })
 }
 main.onclick=e=>{

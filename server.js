@@ -12,6 +12,10 @@ const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
 const db=new DatabaseSync(process.env.DB||'studio.db')
 db.exec(readFileSync('schema.sql','utf8'))
 const one=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
+function event(owner,action){
+ run('INSERT INTO events(owner,action) VALUES(?,?)',owner,action)
+ run('DELETE FROM events WHERE owner=? AND id NOT IN (SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 250)',owner,owner)
+}
 const fail=(message='Invalid request',status=400)=>{throw {message,status}}
 const str=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max?s.trim():fail()
 const plans={Free:5,Starter:10,Professional:25,Business:50,Agency:100}
@@ -56,6 +60,8 @@ http.createServer(async(q,r)=>{
  if(a==='register'&&!u)id=run('INSERT INTO users(email,salt,digest) VALUES(?,?,?)',email,salt,digest.toString('hex')).lastInsertRowid
  else if(a==='login'&&u&&timingSafeEqual(digest,Buffer.from(u.digest,'hex')))id=u.id
  else fail('Account or password unavailable',401)
+ if(a==='login'&&!one('SELECT id FROM users WHERE id=? AND digest=?',id,u.digest))fail('Try again',401)
+ event(id,a)
  const sid=randomBytes(32).toString('hex')
  run('INSERT INTO sessions VALUES(?,?,?)',hash(sid),id,Date.now()+28800000)
  r.setHeader('Set-Cookie','sid='+sid+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800')
@@ -65,13 +71,31 @@ http.createServer(async(q,r)=>{
  if(!user)fail('Sign in first',401)
  const uid=user.id,admin=String(uid)===process.env.ADMIN_ID&&!!process.env.ADMIN_ID
  const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
+ if(a==='password'){
+ if(++auth>12)fail('Try again in a minute',429)
+ if(typeof b.current!=='string'||b.current.length>128||typeof b.next!=='string'||b.next.length<12||b.next.length>128||b.current===b.next)fail('Choose a different 12–128 character password')
+ const old=one('SELECT salt,digest FROM users WHERE id=?',uid)
+ if(!timingSafeEqual(await promisify(scrypt)(b.current,old.salt,64),Buffer.from(old.digest,'hex')))fail('Incorrect password',401)
+ const salt=randomBytes(16).toString('hex')
+ const digest=(await promisify(scrypt)(b.next,salt,64)).toString('hex')
+ if(!one('SELECT token FROM sessions WHERE token=? AND expires>?',token,Date.now()))fail('Sign in again',401)
+ db.exec('BEGIN')
+ try{
+ run('UPDATE users SET salt=?,digest=? WHERE id=?',salt,digest,uid)
+ run('DELETE FROM sessions WHERE owner=?',uid)
+ event(uid,'password changed')
+ db.exec('COMMIT')
+ }catch(e){db.exec('ROLLBACK');throw e}
+ r.setHeader('Set-Cookie','sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict')
+ return send({})
+ }
  if(a==='connection'){
  try{const result=await generate('Return headline Connection ready',new AbortController().signal,'Website')
  run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
  return send({tokens:result.tokens})}catch{fail('Local model unavailable or busy',503)}
  }
- if(a==='home')return send({user,admin,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=?',uid)})
- if(a==='admin'&&admin)return send({users:all('SELECT id,email,plan,tokens FROM users'),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT * FROM tickets')})
+ if(a==='home')return send({events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=?',uid)})
+ if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens FROM users'),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT * FROM tickets')})
  if(a==='support'){run('INSERT INTO tickets(owner,message) VALUES(?,?)',uid,str(b.message,1200));return send({})}
  if(a==='plan'&&Object.hasOwn(plans,b.plan)&&typeof b.plan==='string'){
  if(list().length>plans[b.plan])fail('Remove projects before downgrading')
@@ -85,10 +109,10 @@ http.createServer(async(q,r)=>{
  if(!p)fail('Unavailable',404)
  const latest=fresh?0:one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v
  if(a==='deploy')fail('Production disabled. Required evidence and authorization incomplete.',403)
- if(a==='delete'){run('DELETE FROM projects WHERE id=?',p.id);return send({})}
+ if(a==='delete'){event(uid,'delete project');run('DELETE FROM projects WHERE id=?',p.id);return send({})}
  if(a==='open')return send(snapshot(p,b.v||latest))
  if(a==='export'){
- const x=snapshot(p,b.v||latest)
+ event(uid,'export');const x=snapshot(p,b.v||latest)
  r.setHeader('Content-Type','application/zip');return r.end(zip(x.files))}
  if(!fresh&&latest!==b.v)fail('Reopen the latest version before editing',409)
  if(latest>=100)fail('Version limit reached')
@@ -121,6 +145,7 @@ http.createServer(async(q,r)=>{
  db.exec('BEGIN')
  try{
  if(fresh)run('INSERT INTO projects VALUES(?,?,?,?)',p.id,uid,p.name,p.kind)
+ event(uid,a+' / '+p.kind+' / '+report.gate)
  run('INSERT INTO versions VALUES(?,?,?,?,?)',p.id,latest+1,brief,JSON.stringify(files),JSON.stringify(report))
  run('UPDATE users SET tokens=tokens+? WHERE id=?',tokens,uid);db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
