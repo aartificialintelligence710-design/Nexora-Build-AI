@@ -3,9 +3,8 @@ import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
-import {pipeline} from './pipeline.js'
-import {build,hash} from './engine.js'
-import {sandbox} from './sandbox.js'
+import {workflow} from './workflow.js'
+import {hash} from './engine.js'
 import {generate,configuration} from './provider.js'
 import {zip} from './zip.js'
 const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
@@ -97,28 +96,20 @@ http.createServer(async(q,r)=>{
  brief=str(b.brief,1800)
  if(!['Website','PWA','Tasks','Records','Import'].includes(p.kind))fail()
  if(p.kind==='Import')files=b.files
- else{
- let copy={}
- if(b.ai===true){
- const ac=new AbortController();r.on('close',()=>ac.abort())
- try{const result=await generate(brief,ac.signal,p.kind);copy=result.copy;tokens=result.tokens}catch{fail('Local model unavailable or invalid output',503)}
- }
- files=build(p.name,brief,p.kind,copy)
- }
+
  }else if(a==='save'){files=b.files;brief='Source edit'}
  else if(a==='restore'){files=snapshot(p,b.from).files;brief='Restored v'+b.from}
  else if(a==='repair'||a==='review'){files=snapshot(p,latest).files;brief=a==='repair'?'Baseline hardening and retest':'New review'}
  else fail()
- validate(files)
  if(fresh&&list().length>=plans[user.plan])fail('Project limit reached')
- const result=await pipeline(files,p.kind,a==='repair'||((fresh||a==='rebuild')&&p.kind!=='Import'))
- files=result.files
- validate(files)
- if((fresh||a==='rebuild')&&['Records','Tasks'].includes(p.kind)){
- const status=await sandbox(files,p.kind)
- result.report.tests.push({name:'Disposable container API fixture',status})
- if(status!=='Passed')result.report.gate='Blocked'
- }
+ const compile=(fresh||a==='rebuild')&&p.kind!=='Import'
+ const ac=new AbortController()
+ r.on('close',()=>ac.abort())
+ let result
+ try{
+ result=await workflow({files,kind:p.kind,name:p.name,brief,compile,ai:b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
+ }catch(e){if(e.status)throw e;fail(compile&&b.ai?'Model or build unavailable. Retry without AI.':'Build interrupted',503)}
+ files=result.files;tokens=result.tokens
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
  if(fresh&&list().length>=plans[one('SELECT plan FROM users WHERE id=?',uid).plan])fail('Project limit reached')

@@ -35,15 +35,5 @@ export async function pipeline(files,kind,auto,runner=worker){
  report.entries=Object.keys(files)
  report.backend=Object.hasOwn(files,'start.cjs')?'Local Node entry present':'No local Node entry'
  report.storage=files['start.cjs']?.includes('node:sqlite')?'SQLite reference present':'No SQLite reference detected'
- report.activity=[
- ['Requirements',kind+' · '+report.entries.length+' files'],
- ['Architecture',report.backend],['Design',files['style.css']?'Stylesheet present':'Stylesheet not assessed'],
- ['Frontend',files['index.html']?'HTML entry present':'No HTML entry'],
- ['Backend',report.backend],['Database',report.storage],
- ['Guard',report.tool],['Repair',report.attempts.length+' patch attempts'],
- ['Verification',report.tests.find(t=>t.name==='Independent markup checks')?.status||'Incomplete'],
- ['QA',report.tests.filter(t=>t.status==='Passed').length+' checks passed · browser QA incomplete'],
- ['Performance',report.bytes+' bytes · '+report.durationMs+' ms review'],
- ['Deployment',report.gate],['Monitoring','Inactive']]
  return {files,report}
 }

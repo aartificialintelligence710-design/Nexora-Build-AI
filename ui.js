@@ -64,14 +64,22 @@ function studio(){
  if(p.kind==='Import'){panel.textContent='Imported files stay inert. Open Code or Passport to review them.';return}
  const html=p.files['index.html']||''
  if(/<meta[^>]*http-equiv\s*=\s*["']?refresh|<iframe|<object|<embed|<base/i.test(html)){panel.textContent='Preview disabled for embedded or redirect content.';return}
- frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(p.files['style.css']||'').replace(/<\/style/gi,'')}</style>`+html.replace(/<meta[^>]*http-equiv=["']Content-Security-Policy[^>]*>/gi,'').replace(/<link[^>]*>/gi,'').replace(/<a\b[^>]*>/gi,'<span>').replaceAll('</a>','</span>')
+ const template=document.createElement('template')
+ template.innerHTML=html
+ const allowed=new Set('header main section div span p b i strong h1 h2 h3 h4 ul ol li form input button label table thead tbody tr th td details summary output footer a em br'.split(' '))
+ for(const node of template.content.querySelectorAll('*')){
+ if(!allowed.has(node.localName)||node.namespaceURI!=='http://www.w3.org/1999/xhtml'){node.remove();continue}
+ for(const attribute of [...node.attributes])if(!['id','class','placeholder','aria-label','type','open'].includes(attribute.name))node.removeAttribute(attribute.name)
+ if(node.localName==='input'||node.localName==='button')node.disabled=true
+ }
+ frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(p.files['style.css']||'').replaceAll('<','')}</style>`+template.innerHTML
  }
  if(tab==='Code'){
  panel.innerHTML=`<div class="row"><select aria-label="File" id="file">${Object.keys(p.files).map(f=>`<option>${esc(f)}</option>`).join('')}</select>${btn('save','Save & check','primary')}${btn('repair','Harden HTML & retest')}</div><small>Save each file before switching. Unsaved changes are discarded.</small><textarea id="code" aria-label="Source code" spellcheck="false"></textarea>`
  const select=()=>$('#code').value=p.files[$('#file').value]
  $('#file').onchange=select;select()
  }
- if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2><p>Automated checks and file inventory for this version. Runtime tests and monitoring are unavailable.</p>'+(r.activity||[]).map(([role,note])=>'<div class="row between line"><b>'+esc(role)+'</b>'+esc(note)+'</div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
+ if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2><p>Automated checks and file inventory for this version. Container checks depend on local setup. Scheduled monitoring is off.</p>'+(r.activity||[]).map(([role,note])=>'<div class="row between line"><b>'+esc(role)+'</b>'+esc(note)+'</div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
  if(tab==='Passport'){
  panel.innerHTML=`<h2>Nexora Security Passport</h2><p>${p.id} · v${p.v}<br>${r.verifiedAt} · ${r.tool}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${r.limitations}</p>${btn('review','Recheck')} ${btn('json','Save JSON')} ${btn('print','Print / PDF')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${f.severity} · ${f.title}<br>${f.fix} ${f.status}</p>`).join('')}${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
  }

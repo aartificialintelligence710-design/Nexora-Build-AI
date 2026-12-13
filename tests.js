@@ -41,7 +41,8 @@ test('studio integration',async t=>{
  const input={kind:'Tasks',brief:'weekly tasks',name:'Orders'}
  await call('new',{...input,ai:true},503)
  await call('new',{...input,kind:'Import',files:{'../a.js':'x'}},400)
- const {id,files}=await call('new',input)
+ const {id,files,report}=await call('new',input)
+ assert.equal(report.activity.length,13);assert.equal(report.gate,'Blocked');assert.equal(report.attempts[0].accepted,true)
  await call('deploy',{id},403)
  await call('save',{id,v:1,files:{...files,'index.html':'<head></head>'}})
  await call('repair',{id,v:2})
