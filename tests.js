@@ -1,5 +1,6 @@
 import test from 'node:test'
 import testStudio from './test-studio.cjs'
+import {DatabaseSync} from 'node:sqlite'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
@@ -26,7 +27,7 @@ async function wait(proc,url){
 }
 test('studio integration',async t=>{
  const credentials={email:'local@example.org',password:'test-only-long'}
- const {cp:proc,stop}=testStudio('3891',credentials)
+ const {cp:proc,stop,DB}=testStudio('3891',credentials)
  t.after(stop)
  const origin='http://127.0.0.1:3891'
  await wait(proc,origin)
@@ -70,6 +71,11 @@ test('studio integration',async t=>{
  assert.equal(revised.v,5)
  assert.equal(revised.files['start.cjs'],files['start.cjs'])
  assert.equal(revised.integrity,'Signature verified')
+ const fixture=new DatabaseSync(DB)
+ fixture.prepare("UPDATE versions SET report=json_remove(report,'$.signature') WHERE project=? AND v=4").run(id)
+ fixture.close()
+ for(const action of ['open','export'])await call(action,{id,v:4},409)
+ await call('restore',{id,v:5,from:4},409)
  const imported=await call('new',{name:'Copy',brief:'Local review',kind:'Import',archive:z.toString('base64')})
  assert.deepEqual(imported.files,files)
  assert.equal(imported.report.attempts.length,0)

@@ -3,6 +3,7 @@ import {existsSync,readFileSync,openSync,closeSync} from 'node:fs'
 import {createPrivateKey} from 'node:crypto'
 import {join} from 'node:path'
 import {publicKey,authentic} from './evidence.js'
+import {historical} from './legacy.js'
 const [action,path]=process.argv.slice(2),live=process.env.DB||'studio.db'
 if(!path||!['save','restore'].includes(action))throw Error('Use node backup.js save|restore filename')
 const save=action==='save'
@@ -11,9 +12,12 @@ if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok'||db.prepare
 db.prepare('SELECT id,email FROM users').get()
 if(!save){
  let issuer
- for(const row of db.prepare('SELECT project,v,report,files FROM versions').iterate()){
+ for(const row of db.prepare('SELECT * FROM versions').iterate()){
  const report=JSON.parse(row.report)
- if(!report.signature)continue
+ if(!report.signature){
+ if(!historical(db,row))throw Error('Missing signature or changed legacy version')
+ continue
+ }
  issuer??=publicKey(createPrivateKey(readFileSync(join(process.env.NEXORA_KEY_DIR||'private','passport.pem'))))
  if(!authentic(report,JSON.parse(row.files),issuer,row.project,row.v))throw Error('Signed snapshot mismatch. Verify the original signing key and backup.')
  }

@@ -84,8 +84,12 @@ async function route(){
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
- main.innerHTML=`<article class="composer"><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
- if(!guard){
+ main.innerHTML=`<article class="composer"><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><label>Source type<select id="intake"><option value="files">Individual files or ZIP</option><option value="folder">Local source folder</option></select></label><input type="file" aria-label="Source files" required multiple id="upload"><output id="selection"></output><small>The entire selection must fit. Hidden paths, dependency directories, binary files and unsupported source are refused. Prepare a small source-only folder first.</small>':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
+ if(guard){
+ const upload=$('#upload'),selection=$('#selection')
+ $('#intake').onchange=()=>{upload.value='';upload.webkitdirectory=$('#intake').value==='folder';selection.textContent=''}
+ upload.onchange=()=>{const entries=[...upload.files];selection.textContent=entries.length+' files · '+entries.reduce((n,f)=>n+f.size,0)+' bytes'}
+ }else{
  $('#kind').onchange=e=>$('textarea').value=templates[e.target.value]
  if(Object.hasOwn(templates,id)){$('#kind').value=id;$('textarea').value=templates[id]}
  }
@@ -153,14 +157,20 @@ main.onsubmit=e=>{
  if(form.id==='new'){
  if($('#upload')){
  const files=[...$('#upload').files]
- if(files.length>25||files.reduce((s,f)=>s+f.size,0)>150000||new Set(files.map(f=>f.name)).size!==files.length)throw Error('Check file sizes and duplicate names')
- b.kind='Import';b.brief='Local file review';if(files.length===1&&/\.zip$/i.test(files[0].name)){
+ const folder=$('#intake').value==='folder'
+ const names=files.map(f=>folder?f.webkitRelativePath.split('/').slice(1).join('/'):f.name)
+ if(!files.length||files.length>25||files.reduce((s,f)=>s+f.size,0)>150000||new Set(names.map(n=>n.toLowerCase())).size!==files.length)throw Error('Check file sizes and duplicate names')
+ b.kind='Import';b.brief=folder?'Local folder review':'Local file review';if(!folder&&files.length===1&&/\.zip$/i.test(files[0].name)){
  if(files[0].size>120000)throw Error('ZIP limit is 120 KB')
  const bytes=new Uint8Array(await files[0].arrayBuffer())
  let raw=''
  for(const byte of bytes)raw+=String.fromCharCode(byte)
  b.archive=btoa(raw)
- }else b.files=Object.fromEntries(await Promise.all(files.map(async f=>[f.name,await f.text()])))
+ }else{
+ const bad=names.findIndex(name=>!safeFile(name)||/(^|\/)(node_modules|vendor|dist|coverage|build)(\/|$)/i.test(name))
+ if(bad>=0)throw Error('Unsupported or excluded file · '+names[bad].slice(0,90))
+ b.files=Object.fromEntries(await Promise.all(files.map(async(f,i)=>[names[i],new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())])))
+ }
  }
  choose(b)
  const x=await api('new',b);go('project/'+x.id)

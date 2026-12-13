@@ -1,3 +1,5 @@
+legacy.js creates and populates legacy_versions in one transaction on first start. No original version is rewritten. Server and backup restore enforce the same legacy fingerprint rules. Uploaded folders use relative file names under the selected root. No direct host filesystem scanning occurs.
+
 The local integrity monitor checks one due project per 30-second dispatch. It checks the latest version signature, reports source changes or missing evidence, and reschedules an hour later. Status is stored in watches. No OS service or external notifications. Pipeline checks proposed markup repairs against a separate implementation in verify-worker.js. A mismatch or crash triggers re-review of the original, unmodified input without repair. ZIP round-trip evidence covers encoded bytes and unpacked file contents. Independent reviewer and compiler share this application trust boundary.
 
 # 0.3 architecture

@@ -1,3 +1,13 @@
+# Active local checkpoint · 0.3 · 2026-12-13
+
+The master branch continues the original ten commits. Use git log -1 and git status -sb for the current checkpoint. No original source was replaced during history recovery. The ignored original history.bundle ends at 3fa0c21. Keep all later commits. Node 24.24.0, Chrome and Edge, Playwright 1.62.1 and the optional verified local CPU runtime are available here. No user database was used for tests.
+
+The latest development work covers real local inference through a constrained compiler, 13 bounded software stages, signed reports and exports, protected historical migration, independent static repair confirmation, nested source and folder intake, multi-file editing and comparison, recovery codes, admin operations, per-account request and review caps, encrypted provider profiles, optional one-time payment sandbox and opt-in local snapshot integrity checks. See TEST_RESULTS.md for actual coverage. No watch, production service, external deployment or automatic usage-reset job has been configured for the founder.
+
+All eight master milestones remain partial. The current external blocker is the lack of a separate disposable Docker worker. Read TASKS.md for the next safe action. No real provider credentials, invoices or customer data are required for the local path. The two discovered signature-removal regressions are fixed. There are no known failing tests in the latest Node run.
+
+## Local model
+
 Local generation verified via the authorized b13171 + Qwen runtime and synthetic briefs. Launch Start-Nexora-AI.cmd for an explicit local inference session or Start-Nexora.cmd for template mode. Runtime and weights are in ignored private/ on this machine. Both servers stopped after testing. Optional offline advisory subset and Stripe test checkout are unconfigured.
 
 # 0.3 local development checkpoint · 2026-12-13

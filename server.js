@@ -1,6 +1,7 @@
 import {unpack} from './archive.js'
 import {refine} from './refine.js'
 import {monitor} from './monitor.js'
+import {migrateLegacy,historical} from './legacy.js'
 import {stripeSandbox,redeem} from './billing.js'
 import {safeFile,uniquePaths} from './paths.js'
 import {enabled,providers,lock,unlock} from './vault.js'
@@ -17,6 +18,7 @@ import {zip} from './zip.js'
 const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
 const db=new DatabaseSync(process.env.DB||'studio.db')
 db.exec(readFileSync('schema.sql','utf8'))
+migrateLegacy(db)
 const key=signingKey(process.env.DB===':memory:'),issuer=publicKey(key)
 const payments=process.env.STRIPE_TEST_SECRET?stripeSandbox(process.env.STRIPE_TEST_SECRET):null
 function currentPlan(uid){
@@ -45,13 +47,13 @@ let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
  if(!uniquePaths(Object.keys(files)))fail('Duplicate or conflicting file paths')
- for(const [f,s] of Object.entries(files))if(!safeFile(f)||typeof s!=='string'||s.includes('\0')||!s.isWellFormed())fail('Unsupported filename or content')
+ for(const [f,s] of Object.entries(files))if(!safeFile(f)||/(^|\/)(node_modules|vendor|dist|coverage|build)(\/|$)/i.test(f)||typeof s!=='string'||s.includes('\0')||!s.isWellFormed())fail('Unsupported filename or content')
 }
 function snapshot(p,version){
  const x=one('SELECT * FROM versions WHERE project=? AND v=?',p.id,version)
  if(!x)fail('Version unavailable')
  const files=JSON.parse(x.files),report=JSON.parse(x.report)
- const integrity=authentic(report,files,issuer,p.id,x.v)?'Signature verified':report.signature?'Signature mismatch':'Legacy unsigned snapshot'
+ const integrity=authentic(report,files,issuer,p.id,x.v)?'Signature verified':historical(db,x)?'Legacy unsigned snapshot':'Signature mismatch'
  if(integrity==='Signature mismatch')fail('Passport or source changed. Recover from a verified backup.',409)
  return {...p,v:x.v,brief:x.brief,files,report,integrity,history:all('SELECT v,brief FROM versions WHERE project=? ORDER BY v DESC',p.id)}
 }

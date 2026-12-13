@@ -16,7 +16,7 @@ module.exports=function testStudio(PORT,credentials){
  db.prepare('INSERT INTO users(email,salt,digest) VALUES(?,?,?)').run(credentials.email,salt,scryptSync(credentials.password,salt,64).toString('hex'))
  db.close()
  const cp=spawn(process.execPath,['server.js'],{windowsHide:true,env:{...process.env,PORT,DB,ADMIN_ID:'1',QA_IMAGE:'',LOCAL_MODEL:'',OLLAMA_MODEL:'',STRIPE_TEST_SECRET:'',NEXORA_GHSA:'0',NEXORA_VAULT_KEY:randomBytes(32).toString('hex'),NEXORA_KEY_DIR:dir}})
- return {cp,async stop(){
+ return {cp,DB,async stop(){
  if(cp.exitCode===null&&cp.signalCode===null){const done=once(cp,'exit');cp.kill();await done}
  rmSync(dir,{recursive:true,force:true})
  }}

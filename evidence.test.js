@@ -10,8 +10,33 @@ import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {DatabaseSync} from 'node:sqlite'
+import {migrateLegacy,historical} from './legacy.js'
+import {inspect} from './engine.js'
 import {readFileSync,writeFileSync} from 'node:fs'
 
+test('legacy enrollment is one-time, preserves original evidence and rejects later downgrades',()=>{
+ const db=new DatabaseSync(':memory:')
+ db.exec(readFileSync('schema.sql','utf8'))
+ db.exec("INSERT INTO users(id) VALUES(1);INSERT INTO projects VALUES('old',1,'Test','Website')")
+ const files={'index.html':'original'}
+ const add=db.prepare('INSERT INTO versions VALUES(?,?,?,?,?)')
+ const row=v=>db.prepare('SELECT * FROM versions WHERE v=?').get(v)
+ const initial=inspect(files,'Website')
+ const insert=v=>add.run('old',v,'brief',JSON.stringify(files),JSON.stringify(initial))
+ insert(1)
+ assert.ok(historical(db,row(1)))
+ initial.tool='Guard 0.2 / Node v24.24.0'
+ insert(2)
+ migrateLegacy(db)
+ assert.ok(historical(db,row(1)))
+ assert.ok(historical(db,row(2)))
+ insert(3)
+ migrateLegacy(db)
+ assert.equal(historical(db,row(3)),false)
+ db.exec("UPDATE versions SET brief='changed' WHERE v=2")
+ assert.equal(historical(db,row(2)),false)
+ db.close()
+})
 test('nested source remains inert, inventory and independent accessibility evidence',async()=>{
  const files={'src/index.html':'<img src="a">','src/package.json':JSON.stringify({scripts:{install:'never executed'},devDependencies:{example:'1.0.0'}})}
  assert.deepEqual(unpack(zip({'src/':'',...files})),files)
@@ -70,4 +95,8 @@ test('disposable backup restore checks signatures, preserves projects, refuses o
  assert.equal(restored.prepare('SELECT files FROM versions').get().files,JSON.stringify(files))
  assert.equal(restored.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0)
  restored.close()
+ const tampered=new DatabaseSync(join(cwd,'copy.bak'))
+ tampered.exec("UPDATE versions SET report=json_remove(report,'$.signature')")
+ tampered.close()
+ assert.notEqual(backup('third.db','restore').status,0)
 })

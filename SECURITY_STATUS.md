@@ -1,3 +1,5 @@
+Signature removal regression fixed. The first migration registers hashes of recognized v0.1/v0.2 records in legacy_versions. Changed or newly unsigned records are rejected. Old backups without this table are accepted only for recognized historic formats with a matching digest and blocked gate. Enrollment still trusts the original database. Administrators with complete control of database, code or signing keys are outside this trust boundary.
+
 Local monitor is opt-in per project, active only while Node runs. It checks integrity, never uptime, TLS or deployment. Startup resolves an already-existing operator account. Source changes and alert history are held in local SQLite. Review physical access and backup controls before use.
 
 # Local-only 0.3 controls and limits

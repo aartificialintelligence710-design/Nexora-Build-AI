@@ -10,6 +10,8 @@ await withRuntime(async()=>{
  assert.equal(report.activity.length,13)
  assert.equal(report.gate,'Blocked')
  assert.equal(report.tests.find(t=>t.name==='Build').status,'Passed')
+ assert.equal(report.tests.find(t=>t.name==='Rechecked repair · Content policy').status,'Passed')
+ assert.equal(report.tests.find(t=>t.name==='ZIP source round trip').status,'Passed')
  const heading=files['index.html'].match(/<h1>([^<]*)<\/h1>/)[1]
  assert.ok(heading&&heading!==name)
  console.log('PASS live',kind,'headline',heading,'tokens',tokens,'findings',report.findings.length)
