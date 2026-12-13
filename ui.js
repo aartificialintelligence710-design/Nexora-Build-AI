@@ -17,7 +17,7 @@ async function run(fn){
 const theme=()=>document.documentElement.classList.toggle('dark',localStorage.theme==='dark')
 theme()
 $('#theme').onclick=()=>{localStorage.theme=localStorage.theme==='dark'?'light':'dark';theme()}
-const templates={Website:'A neighborhood coffee shop with weekend brunch and fresh pastries.',Tasks:'Keep track of daily orders and mark completed work.',PWA:'A mobile guide to our green community garden.'}
+const templates={Website:'A neighborhood coffee shop with weekend brunch and fresh pastries.',Records:'Build a stock inventory with product, quantity and price.',Tasks:'Keep track of daily orders and mark completed work.',PWA:'A mobile guide to our green community garden.'}
 const docs={
  Features:'Choose a website, offline-capable web page or single-user task tracker. Edit files and export a versioned ZIP.',
  'How it works':'Register locally, select a template and write a brief. Inspect the generated files, review the Passport and download a ZIP. Every save creates a snapshot.',
@@ -47,7 +47,7 @@ async function route(){
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
- main.innerHTML=`<article><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. No secrets, ZIPs or folders. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${home.model?'<label><input type="checkbox" name="ai"> Send this brief to local Ollama for copywriting</label>':'<small>Ollama disconnected · Template mode</small>'}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
+ main.innerHTML=`<article><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. No secrets, ZIPs or folders. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${home.model?'<label><input type="checkbox" name="ai"> Send this brief to local Ollama for layout, content and record fields</label>':'<small>Ollama disconnected · Template mode</small>'}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
  if(!guard)$('#kind').onchange=e=>$('textarea').value=templates[e.target.value]
  return
  }

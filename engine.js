@@ -1,12 +1,14 @@
+import {normalize,schema,records} from './records.js'
 import {createHash} from 'node:crypto'
 import {Script} from 'node:vm'
 export const hash=x=>createHash('sha256').update(x).digest('hex')
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export function build(name,brief,kind,copy={}){
- const tasks=kind==='Tasks', pwa=kind==='PWA'
+ copy=normalize(copy)
+ const tasks=kind==='Tasks'||kind==='Records', pwa=kind==='PWA'
  const cafe=/coffee|cafe|bakery/i.test(brief)
  const items=tasks?['Add a task','Mark it complete','Review your list']:cafe?['Morning espresso','Fresh pastries','Weekend brunch']:['Discover','Plan','Get started']
- const color=['green','red','purple','blue'].find(c=>brief.toLowerCase().includes(c))
+ const color=copy.accent||['green','red','purple','blue'].find(c=>brief.toLowerCase().includes(c))
  const accent=({green:'#106246',red:'#a22e26',purple:'#6134ac',blue:'#2148bb'})[color]||(cafe?'#833e20':'#153970')
  const title=escape(name)
  const files={'index.html':`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="style.css">${pwa?'<link rel="manifest" href="manifest.webmanifest">':''}</head>
@@ -57,6 +59,8 @@ require('node:http').createServer(async(q,r)=>{
  files['sw.js']=`self.oninstall=e=>e.waitUntil(caches.open('site-${hash(name+brief).slice(0,16)}').then(c=>c.addAll(['./','style.css','app.js','icon.svg','manifest.webmanifest'])))
 self.onfetch=e=>e.respondWith(fetch(e.request).catch(()=>caches.open('site-${hash(name+brief).slice(0,16)}').then(c=>c.match(e.request))))`
  }
+ if(copy.layout==='cards'&&!tasks)files['style.css']+='section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}details{padding:24px;background:white;border-radius:18px}'
+ if(kind==='Records')return records(files,schema(brief,copy))
  return files
 }
 export function inspect(files,kind){

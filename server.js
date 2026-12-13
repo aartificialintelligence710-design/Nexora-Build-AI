@@ -86,13 +86,13 @@ http.createServer(async(q,r)=>{
  let files,brief,tokens=0
  if(fresh||a==='rebuild'){
  brief=str(b.brief,1800)
- if(!['Website','PWA','Tasks','Import'].includes(p.kind))fail()
+ if(!['Website','PWA','Tasks','Records','Import'].includes(p.kind))fail()
  if(p.kind==='Import')files=b.files
  else{
  let copy={}
  if(b.ai===true){
  const ac=new AbortController();r.on('close',()=>ac.abort())
- try{const result=await generate(brief,ac.signal);copy=result.copy;tokens=result.tokens}catch{fail('Local model unavailable or invalid output',503)}
+ try{const result=await generate(brief,ac.signal,p.kind);copy=result.copy;tokens=result.tokens}catch{fail('Local model unavailable or invalid output',503)}
  }
  files=build(p.name,brief,p.kind,copy)
  }
