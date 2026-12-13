@@ -1,15 +1,17 @@
 import {generateKeyPairSync,createPrivateKey,createPublicKey,sign,verify} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {hash} from './engine.js'
+import {join} from 'node:path'
 
 export function signingKey(temporary){
- const path='private/passport.pem'
+ const dir=process.env.NEXORA_KEY_DIR||'private'
+ const path=join(dir,'passport.pem')
  if(!temporary){
  try{return createPrivateKey(readFileSync(path))}catch(e){if(e.code!=='ENOENT')throw e}
  }
  const {privateKey}=generateKeyPairSync('ed25519')
  if(!temporary){
- mkdirSync('private',{recursive:true})
+ mkdirSync(dir,{recursive:true})
  writeFileSync(path,privateKey.export({format:'pem',type:'pkcs8'}),{flag:'wx',mode:0o600})
  }
  return privateKey

@@ -17,7 +17,7 @@ const root='http://127.0.0.1:3896'
  r.setHeader('Content-Type',({js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',webmanifest:'application/manifest+json'})[file.split('.').at(-1)])
  r.end(files[file])
  })
- const proc=spawn(process.execPath,['server.js'],{env:{...process.env,ADMIN_ID:'1',DB:':memory:',PORT:'3896',QA_IMAGE:'',LOCAL_MODEL:'',OLLAMA_MODEL:'',NEXORA_VAULT_KEY:'b'.repeat(64)},windowsHide:true})
+ const {cp:proc,stop}=require('./test-studio.cjs')('3896',{email:'operator@example.invalid',password:'test-account-only'})
  let browser
  try{
  await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('Studio failed to start')})])
@@ -38,10 +38,11 @@ const root='http://127.0.0.1:3896'
  await page.keyboard.press('Tab')
  assert.equal(await page.evaluate(()=>document.activeElement.className),'skip')
  if(process.env.NEXORA_CAPTURE){fs.mkdirSync('private',{recursive:true});await page.screenshot({path:'private/studio.png'})}
- await page.click('[href="#register/Website"]')
+ await page.click('[href="#login"]')
  await page.fill('[name=email]','operator@example.invalid')
  await page.fill('[name=password]','test-account-only')
  await page.click('form button')
+ await page.click('[href="#new"]')
  await page.waitForSelector('#kind')
  await fit()
  await page.fill('[name=name]','Morning Club')
@@ -91,5 +92,5 @@ const root='http://127.0.0.1:3896'
  assert.ok(await page.locator('details[open]').count())
  assert.deepEqual(errors,[])
  console.log('PASS generated PWA served by service worker offline, interaction, zero page exceptions')
- }finally{await browser?.close();web.close();proc.kill()}
+ }finally{await browser?.close();web.close();await stop()}
 })()

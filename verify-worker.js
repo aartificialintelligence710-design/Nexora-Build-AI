@@ -1,5 +1,7 @@
 // Independent second pass, without the primary review or repair routines.
 import {createHash} from 'node:crypto'
+import {matchAdvisories} from './advisories.js'
+import {readFileSync,statSync} from 'node:fs'
 let input=''
 process.stdin.setEncoding('utf8')
 for await(const chunk of process.stdin){input+=chunk;if(input.length>180000)throw Error()}
@@ -38,4 +40,18 @@ for(const [file,text] of Object.entries(files)){
  }
 }
 check('npm manifest discovery',manifest?'Passed':'Not applicable')
-process.stdout.write(JSON.stringify({sha256:createHash('sha256').update(JSON.stringify(files)).digest('hex'),tests,findings,dependencies}))
+let feed
+try{
+ let source
+ if(process.argv.includes('--feed')){
+ const path='private/ghsa.json',stat=statSync(path)
+ if(!stat.isFile()||stat.size>2000000)throw Error()
+ source=readFileSync(path,'utf8')
+ }
+ const inventory=matchAdvisories(files,source)
+ dependencies.push(...inventory.dependencies)
+ findings.push(...inventory.findings)
+ feed=inventory.feed
+ check('Exact locked npm versions against supplied GHSA subset',inventory.status)
+}catch{check('Exact locked npm versions against supplied GHSA subset','Incomplete')}
+process.stdout.write(JSON.stringify({sha256:createHash('sha256').update(JSON.stringify(files)).digest('hex'),tests,findings,dependencies,feed}))

@@ -6,7 +6,12 @@ export async function worker(payload,timeout=5000,second=false){
  if(active>=3)throw Error('Busy')
  active++
  try{return await new Promise((ok,no)=>{
- const child=spawn(process.execPath,['--permission','--allow-fs-read='+resolve('.','*.js'),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64',second?'verify-worker.js':'worker.js'],{env:{},windowsHide:true,stdio:['pipe','pipe','ignore']})
+ const feed=second&&process.env.NEXORA_GHSA==='1'
+ const args=['--permission','--allow-fs-read='+resolve('.','*.js'),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64']
+ if(feed)args.push('--allow-fs-read='+resolve('private/ghsa.json'))
+ args.push(second?'verify-worker.js':'worker.js')
+ if(feed)args.push('--feed')
+ const child=spawn(process.execPath,args,{env:{},windowsHide:true,stdio:['pipe','pipe','ignore']})
  const timer=setTimeout(()=>child.kill(),timeout)
  let output=''
  child.stdout.setEncoding('utf8')
@@ -31,6 +36,7 @@ export async function pipeline(files,kind,auto,runner=worker){
  const extra=await worker({files},5000,true)
  if(extra.sha256!==report.sha256)throw Error()
  report.dependencies=extra.dependencies
+ if(extra.feed)report.feed=extra.feed
  report.findings.push(...extra.findings)
  report.tests.push(...extra.tests,{name:'Second static pass · digest',status:'Passed'})
  }catch{report.tests.push({name:'Second static pass · digest',status:'Incomplete'})}

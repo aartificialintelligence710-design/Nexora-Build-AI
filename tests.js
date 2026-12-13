@@ -1,4 +1,5 @@
 import test from 'node:test'
+import testStudio from './test-studio.cjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
@@ -24,8 +25,9 @@ async function wait(proc,url){
  throw Error('timeout')
 }
 test('studio integration',async t=>{
- const proc=spawn(process.execPath,['server.js'],{env:{...process.env,DB:':memory:',PORT:'3891',ADMIN_ID:'1',LOCAL_MODEL:'',OLLAMA_MODEL:'',QA_IMAGE:'',NEXORA_VAULT_KEY:'a'.repeat(64)},stdio:'inherit'})
- t.after(()=>proc.kill())
+ const credentials={email:'local@example.org',password:'test-only-long'}
+ const {cp:proc,stop}=testStudio('3891',credentials)
+ t.after(stop)
  const origin='http://127.0.0.1:3891'
  await wait(proc,origin)
  let cookie=''
@@ -35,8 +37,7 @@ test('studio integration',async t=>{
  if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0]
  return action==='export'&&status===200?Buffer.from(await r.arrayBuffer()):r.json()
  }
- const credentials={email:'local@example.org',password:'test-only-long'}
- await call('register',credentials)
+ await call('login',credentials)
  await call('admin');await call('home',{},403,'https://example.org')
  await call('provider',{provider:'OpenAI',model:'fixture',key:'synthetic-only-key',budget:0})
  assert.ok(!JSON.stringify(await call('home')).includes('synthetic-only-key'))

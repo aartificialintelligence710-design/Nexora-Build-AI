@@ -23,6 +23,8 @@ function currentPlan(uid){
  return one("SELECT plan FROM orders WHERE owner=? AND state='verified' AND expires>?",uid,Date.now())?.plan||'Free'
 }
 const one=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
+// An unset or unregistered ID must never turn a future signup into an administrator.
+const operator=/^[1-9]\d*$/.test(process.env.ADMIN_ID||'')?one('SELECT id FROM users WHERE id=?',process.env.ADMIN_ID)?.id:null
 function event(owner,action){
  run('INSERT INTO events(owner,action) VALUES(?,?)',owner,action)
  run('DELETE FROM events WHERE owner=? AND id NOT IN (SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 250)',owner,owner)
@@ -108,7 +110,7 @@ http.createServer(async(q,r)=>{
  }
  const user=one('SELECT users.id,email,plan,tokens FROM users JOIN sessions ON users.id=sessions.owner WHERE token=?',token)
  if(!user)fail('Sign in first',401)
- const uid=user.id,admin=String(uid)===process.env.ADMIN_ID&&!!process.env.ADMIN_ID
+ const uid=user.id,admin=uid===operator
  const periodKey=new Date().toISOString().slice(0,7)
  user.plan=currentPlan(uid)
  const ac=new AbortController()

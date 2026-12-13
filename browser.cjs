@@ -1,6 +1,6 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
-const cp=require('node:child_process').spawn(process.execPath,['server.js'],{env:{...process.env,QA_IMAGE:'',LOCAL_MODEL:'',OLLAMA_MODEL:'',PORT:'3894',DB:':memory:'}})
+const cp=require('node:child_process').spawn(process.execPath,['server.js'],{env:{...process.env,ADMIN_ID:'1',STRIPE_TEST_SECRET:'',NEXORA_VAULT_KEY:'',QA_IMAGE:'',LOCAL_MODEL:'',OLLAMA_MODEL:'',PORT:'3894',DB:':memory:'}})
 ;(async()=>{
 const browser=await chromium.launch({channel:'chrome',headless:true})
 try{
@@ -13,6 +13,7 @@ await page.fill('[name=email]','example@test.org')
 await page.fill('[name=password]','password-for-testing')
 await page.click('form button')
 await page.click('a[href="#new"]')
+assert.equal(await page.locator('a[href="#admin"]').count(),0)
 await page.fill('[name=name]','Coffee shop')
 await page.click('form button')
 await page.waitForSelector('iframe')
