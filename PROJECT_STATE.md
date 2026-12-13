@@ -1,3 +1,5 @@
+Local generation verified via the authorized b13171 + Qwen runtime and synthetic briefs. Launch Start-Nexora-AI.cmd for an explicit local inference session or Start-Nexora.cmd for template mode. Runtime and weights are in ignored private/ on this machine. Both servers stopped after testing. Optional offline advisory subset and Stripe test checkout are unconfigured.
+
 # 0.3 local development checkpoint · 2026-12-13
 
 Restored master from 3fa0c21, complete bundle verified and all tracked files matched. history.bundle is unchanged and ignored. All eight milestones remain partial. Source and tests are in this Git checkout. See git log --stat for exact changes. Read TEST_RESULTS.md and TASKS.md.

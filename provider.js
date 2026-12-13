@@ -1,4 +1,21 @@
 import {remote,readResponse} from './cloud.js'
+function compactDesign(kind,brief,model){
+ const string={type:'string',minLength:1,maxLength:60}
+ const properties={headline:string,description:{...string,maxLength:140},accent:{enum:['green','blue','red','purple']}}
+ let tail='Use a useful action-oriented heading and short description.'
+ if(kind==='Records'){
+ properties.fields={type:'array',minItems:2,maxItems:5,items:{type:'object',properties:{label:{...string,maxLength:32},type:{enum:['text','number','date','email']}},required:['label','type'],additionalProperties:false}}
+ tail+=' Provide the requested fields using short names as labels and appropriate types.'
+ }else if(kind!=='Tasks'){
+ properties.layout={enum:['list','cards']}
+ properties.items={type:'array',minItems:3,maxItems:3,items:string}
+ properties.details={type:'array',minItems:3,maxItems:3,items:{...string,maxLength:100}}
+ tail+=' Give three unique item titles and three corresponding details.'
+ }
+ const schema={type:'object',properties,required:Object.keys(properties),additionalProperties:false}
+ const messages=[{role:'system',content:'Write concise English content for a '+kind+' as JSON. '+tail},{role:'user',content:brief}]
+ return {model,messages,stream:false,temperature:0.2,max_tokens:420,response_format:{type:'json_schema',json_schema:{name:'design',strict:true,schema}}}
+}
 export function configuration(env=process.env){
  const model=env.LOCAL_MODEL||env.OLLAMA_MODEL
  const provider=env.LOCAL_MODEL?'Local compatible':'Ollama'
@@ -8,6 +25,7 @@ export function request(kind,brief,config){
  const prompt='Design a '+kind+' project in JSON. Return headline, description, accent (blue, purple, green or red), layout (cards or list), items (3 headings), details (3 matching paragraphs), fields (2 to 8 objects with label and type text, date, email or number for a record management form tailored to the request). No markup. Brief: '+brief
  const model=config.model
  if(config.key)return remote(config,prompt)
+ if(config.provider==='Local compatible'&&model==='nexora-qwen')return ['http://127.0.0.1:1234/v1/chat/completions',compactDesign(kind,brief,model)]
  if(config.provider==='Local compatible')return ['http://127.0.0.1:1234/v1/chat/completions',{model,stream:false,max_tokens:650,response_format:{type:'json_object'},messages:[{role:'user',content:prompt}]}]
  return ['http://127.0.0.1:11434/api/generate',{model,stream:false,format:'json',options:{num_predict:650},prompt}]
 }

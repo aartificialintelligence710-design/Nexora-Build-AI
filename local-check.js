@@ -1,0 +1,19 @@
+import {withRuntime} from './local-runtime.js'
+import {workflow} from './workflow.js'
+import assert from 'node:assert/strict'
+delete process.env.QA_IMAGE
+await withRuntime(async()=>{
+ for(const [kind,name,brief] of [['Website','Market','Create a pottery workshop website offering beginner classes, glazing and shared studio space.'],['Records','Library','Track library books with title, author and number of copies.']]){
+ const config={provider:'Local compatible',model:'nexora-qwen'}
+ const {files,report,tokens}=await workflow({name,kind,brief,compile:true,ai:true,config,validate:files=>assert.ok(Object.keys(files).length),auto:true,signal:AbortSignal.timeout(125000)})
+ assert.ok(tokens>0)
+ assert.equal(report.activity.length,13)
+ assert.equal(report.gate,'Blocked')
+ assert.equal(report.tests.find(t=>t.name==='Build').status,'Passed')
+ const heading=files['index.html'].match(/<h1>([^<]*)<\/h1>/)[1]
+ assert.ok(heading&&heading!==name)
+ console.log('PASS live',kind,'headline',heading,'tokens',tokens,'findings',report.findings.length)
+ if(kind==='Records')console.log('Generated field data',files['app.js'].split(')(').at(-1).slice(0,400))
+ }
+ if(process.argv.includes('--browser'))await import('./model-browser.cjs').then(x=>x.default())
+})
