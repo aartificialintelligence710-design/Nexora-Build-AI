@@ -24,7 +24,7 @@ async function wait(proc,url){
  throw Error('timeout')
 }
 test('studio integration',async t=>{
- const proc=spawn(process.execPath,['server.js'],{env:{...process.env,DB:':memory:',PORT:'3891',ADMIN_ID:'1',OLLAMA_MODEL:''},stdio:'inherit'})
+ const proc=spawn(process.execPath,['server.js'],{env:{...process.env,DB:':memory:',PORT:'3891',ADMIN_ID:'1',LOCAL_MODEL:'',OLLAMA_MODEL:'',QA_IMAGE:''},stdio:'inherit'})
  t.after(()=>proc.kill())
  const origin='http://127.0.0.1:3891'
  await wait(proc,origin)
@@ -42,6 +42,7 @@ test('studio integration',async t=>{
  await call('new',{...input,ai:true},503)
  await call('new',{...input,kind:'Import',files:{'../a.js':'x'}},400)
  const {id,files}=await call('new',input)
+ await call('deploy',{id},403)
  await call('save',{id,v:1,files:{...files,'index.html':'<head></head>'}})
  await call('repair',{id,v:2})
  await call('save',{id,v:1,files},409)

@@ -5,7 +5,8 @@ import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {pipeline} from './pipeline.js'
 import {build,hash} from './engine.js'
-import {generate} from './provider.js'
+import {sandbox} from './sandbox.js'
+import {generate,configuration} from './provider.js'
 import {zip} from './zip.js'
 const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
 const db=new DatabaseSync(process.env.DB||'studio.db')
@@ -64,7 +65,12 @@ http.createServer(async(q,r)=>{
  if(!user)fail('Sign in first',401)
  const uid=user.id,admin=String(uid)===process.env.ADMIN_ID&&!!process.env.ADMIN_ID
  const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
- if(a==='home')return send({user,admin,plans,projects:list(),model:process.env.OLLAMA_MODEL||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=?',uid)})
+ if(a==='connection'){
+ try{const result=await generate('Return headline Connection ready',new AbortController().signal,'Website')
+ run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
+ return send({tokens:result.tokens})}catch{fail('Local model unavailable or busy',503)}
+ }
+ if(a==='home')return send({user,admin,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=?',uid)})
  if(a==='admin'&&admin)return send({users:all('SELECT id,email,plan,tokens FROM users'),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT * FROM tickets')})
  if(a==='support'){run('INSERT INTO tickets(owner,message) VALUES(?,?)',uid,str(b.message,1200));return send({})}
  if(a==='plan'&&Object.hasOwn(plans,b.plan)&&typeof b.plan==='string'){
@@ -108,6 +114,11 @@ http.createServer(async(q,r)=>{
  const result=await pipeline(files,p.kind,a==='repair'||((fresh||a==='rebuild')&&p.kind!=='Import'))
  files=result.files
  validate(files)
+ if((fresh||a==='rebuild')&&['Records','Tasks'].includes(p.kind)){
+ const status=await sandbox(files,p.kind)
+ result.report.tests.push({name:'Disposable container API fixture',status})
+ if(status!=='Passed')result.report.gate='Blocked'
+ }
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
  if(fresh&&list().length>=plans[one('SELECT plan FROM users WHERE id=?',uid).plan])fail('Project limit reached')

@@ -33,3 +33,26 @@ test('constrained design fields cannot substitute executable source',()=>{
  assert.match(files['app.js'],/"type":"text"/)
  assert.match(files['start.cjs'],/UPDATE tasks/)
 })
+
+import {generate} from './provider.js'
+import {options,sandbox} from './sandbox.js'
+test('container policy and fail closed without runtime',async()=>{
+ assert.throws(()=>options('node:latest','test'))
+ const args=options('node@sha256:'+'a'.repeat(64),'test')
+ for(const flag of ['--network=none','--read-only','--user=65534:65534','--cap-drop=ALL','--pull=never'])assert.ok(args.includes(flag))
+ assert.equal(await sandbox({},'Tasks',''),'Incomplete')
+})
+test('local adapters with synthetic HTTP responses',async()=>{
+ for(const provider of ['Ollama','Local compatible']){
+ const config={provider,model:'fixture'}
+ const copy={headline:'Inventory',fields:[{label:'Product',type:'text'}]}
+ const payload=provider==='Ollama'?{response:JSON.stringify(copy),eval_count:3}:{choices:[{message:{content:JSON.stringify(copy)}}],usage:{total_tokens:3}}
+ const result=await generate('stock',new AbortController().signal,'Records',config,async(url,opts)=>{
+ assert.equal(new URL(url).hostname,'127.0.0.1')
+ assert.equal(opts.redirect,'error')
+ return Response.json(payload)
+ })
+ assert.deepEqual(result,{copy,tokens:3})
+ await assert.rejects(generate('stock',new AbortController().signal,'Records',config,async()=>Response.json({response:'{}'})))
+ }
+})
