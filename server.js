@@ -1,4 +1,6 @@
 import {unpack} from './archive.js'
+import {safeFile,uniquePaths} from './paths.js'
+import {signingKey,publicKey,seal,authentic} from './evidence.js'
 import http from 'node:http'
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
@@ -11,6 +13,7 @@ import {zip} from './zip.js'
 const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
 const db=new DatabaseSync(process.env.DB||'studio.db')
 db.exec(readFileSync('schema.sql','utf8'))
+const key=signingKey(process.env.DB===':memory:'),issuer=publicKey(key)
 const one=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
 function event(owner,action){
  run('INSERT INTO events(owner,action) VALUES(?,?)',owner,action)
@@ -23,13 +26,16 @@ const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/j
 let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
- if(new Set(Object.keys(files).map(f=>f.toLowerCase())).size!==Object.keys(files).length)fail('Duplicate file names')
- for(const [f,s] of Object.entries(files))if(!/^[a-z0-9_-][a-z0-9_.-]{0,70}\.(html|css|js|cjs|json|webmanifest|svg|txt|md|ts|py|sql)$/i.test(f)||/^(con|nul|prn|aux|com[1-9]|lpt[1-9])\./i.test(f)||f.includes('..')||typeof s!=='string'||s.includes('\0'))fail('Unsupported filename or content')
+ if(!uniquePaths(Object.keys(files)))fail('Duplicate or conflicting file paths')
+ for(const [f,s] of Object.entries(files))if(!safeFile(f)||typeof s!=='string'||s.includes('\0')||!s.isWellFormed())fail('Unsupported filename or content')
 }
 function snapshot(p,version){
  const x=one('SELECT * FROM versions WHERE project=? AND v=?',p.id,version)
  if(!x)fail('Version unavailable')
- return {...p,v:x.v,brief:x.brief,files:JSON.parse(x.files),report:JSON.parse(x.report),history:all('SELECT v,brief FROM versions WHERE project=? ORDER BY v DESC',p.id)}
+ const files=JSON.parse(x.files),report=JSON.parse(x.report)
+ const integrity=authentic(report,files,issuer,p.id,x.v)?'Signature verified':report.signature?'Signature mismatch':'Legacy unsigned snapshot'
+ if(integrity==='Signature mismatch')fail('Passport or source changed. Recover from a verified backup.',409)
+ return {...p,v:x.v,brief:x.brief,files,report,integrity,history:all('SELECT v,brief FROM versions WHERE project=? ORDER BY v DESC',p.id)}
 }
 http.createServer(async(q,r)=>{
  r.setHeader('Content-Type','application/json')
@@ -141,7 +147,7 @@ http.createServer(async(q,r)=>{
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
  if(fresh&&list().length>=plans[one('SELECT plan FROM users WHERE id=?',uid).plan])fail('Project limit reached')
- const report={project:p.id,version:latest+1,...result.report}
+ const report=seal({project:p.id,version:latest+1,...result.report},key)
  db.exec('BEGIN')
  try{
  if(fresh)run('INSERT INTO projects VALUES(?,?,?,?)',p.id,uid,p.name,p.kind)

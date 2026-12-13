@@ -41,7 +41,7 @@ export function review(files,kind,auto){
  }
  }
  const report=inspect(files,kind)
- report.tool='Guard 0.2 / Node '+process.version
+ report.tool='Guard 0.3 + second static pass (see tests) / Node '+process.version
  report.attempts=attempts
  report.originalHash=initial.sha256
  report.tests.push({name:'Artifact digest comparison',status:report.sha256===createHash('sha256').update(JSON.stringify(files)).digest('hex')?'Passed':'Failed'})

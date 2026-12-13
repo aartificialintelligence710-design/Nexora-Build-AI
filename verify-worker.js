@@ -1,0 +1,41 @@
+// Independent second pass, without the primary review or repair routines.
+import {createHash} from 'node:crypto'
+let input=''
+process.stdin.setEncoding('utf8')
+for await(const chunk of process.stdin){input+=chunk;if(input.length>180000)throw Error()}
+const {files}=JSON.parse(input)
+const tests=[],findings=[],dependencies=[]
+const check=(name,status)=>tests.push({name,status})
+let manifest=false
+for(const [file,text] of Object.entries(files)){
+ const flag=(title,impact,fix,line=1,severity='Medium')=>{
+ if(findings.length<60)findings.push({file,line,title,impact,fix,severity,status:'Requires manual review'})
+ }
+ if(/(^|\/)package\.json$/i.test(file)){
+ manifest=true
+ try{
+ const data=JSON.parse(text)
+ for(const field of ['dependencies','devDependencies','optionalDependencies','peerDependencies']){
+ for(const [name,value] of Object.entries(data[field]??{})){
+ if(dependencies.length>=200)throw Error()
+ const range=typeof value==='string'&&/^[~^]?\d+(\.\d+){1,2}(-[a-z0-9.-]+)?$/i.test(value)?value.slice(0,60):'Review source'
+ dependencies.push({file,name: /^(?:@[\w.-]+\/)?[\w.-]{1,90}$/.test(name)?name:'Unknown',range,field})
+ }
+ }
+ if(['preinstall','install','postinstall','prepare'].some(k=>data.scripts?.[k]))flag('Install hook declared','Installation could run project code.','Review lifecycle scripts before any isolated install.')
+ const lock=file.replace(/package\.json$/i,'package-lock.json')
+ if(!Object.hasOwn(files,lock))flag('Missing npm lockfile','Dependency versions can drift.','Review and supply the matching lockfile.')
+ check(file+' inventory','Passed')
+ }catch{check(file+' inventory','Incomplete')}
+ }
+ if(/\.html$/i.test(file)){
+ const tags=text.replace(/<!--[\s\S]*?-->/g,'').match(/<[a-z][^>]*>/gi)||[]
+ const named=tags.filter(t=>/^<img\b/i.test(t)).every(t=>/\salt\s*=\s*["']/i.test(t))
+ check(file+' image alt attributes',named?'Passed':'Failed')
+ if(!named)flag('Image without alt attribute','Readers may miss the image meaning.','Describe informative images, or mark decorative ones with empty alt text.')
+ if(tags.some(t=>/\son[a-z]+\s*=/i.test(t)))flag('Inline event handler','Inline scripts complicate strict content policies.','Bind events from reviewed script files.')
+ if(tags.some(t=>/^<form\b/i.test(t)&&/action\s*=\s*["']?http:\/\//i.test(t)))flag('Unencrypted form destination','Form data may be exposed.','Use a verified HTTPS destination.',1,'High')
+ }
+}
+check('npm manifest discovery',manifest?'Passed':'Not applicable')
+process.stdout.write(JSON.stringify({sha256:createHash('sha256').update(JSON.stringify(files)).digest('hex'),tests,findings,dependencies}))

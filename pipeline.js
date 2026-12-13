@@ -2,11 +2,11 @@ import {spawn} from 'node:child_process'
 import {hash,gate} from './engine.js'
 import {resolve} from 'node:path'
 let active=0
-export async function worker(payload,timeout=5000){
+export async function worker(payload,timeout=5000,second=false){
  if(active>=3)throw Error('Busy')
  active++
  try{return await new Promise((ok,no)=>{
- const child=spawn(process.execPath,['--permission','--allow-fs-read='+resolve('.','*.js'),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64','worker.js'],{env:{},windowsHide:true,stdio:['pipe','pipe','ignore']})
+ const child=spawn(process.execPath,['--permission','--allow-fs-read='+resolve('.','*.js'),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64',second?'verify-worker.js':'worker.js'],{env:{},windowsHide:true,stdio:['pipe','pipe','ignore']})
  const timer=setTimeout(()=>child.kill(),timeout)
  let output=''
  child.stdout.setEncoding('utf8')
@@ -27,6 +27,13 @@ export async function pipeline(files,kind,auto,runner=worker){
  }catch{
  report={sha256:hash(JSON.stringify(files)),verifiedAt:new Date().toISOString(),tool:'Guard unavailable',attempts:[],tests:[{name:'Isolated static review',status:'Incomplete'}],findings:[],limitations:'No worker result. Retry review before using this source.'}
  }
+ try{
+ const extra=await worker({files},5000,true)
+ if(extra.sha256!==report.sha256)throw Error()
+ report.dependencies=extra.dependencies
+ report.findings.push(...extra.findings)
+ report.tests.push(...extra.tests,{name:'Second static pass · digest',status:'Passed'})
+ }catch{report.tests.push({name:'Second static pass · digest',status:'Incomplete'})}
  const required=['Build','Authentication','Authorization','Tenant isolation','Dependency audit','Isolated browser QA','Independent security review','Production configuration','Runtime containment','Deployment authorization']
  for(const name of required)if(!report.tests.some(t=>t.name===name))report.tests.push({name,status:'Incomplete'})
  report.gate=gate(report.tests,report.findings)
