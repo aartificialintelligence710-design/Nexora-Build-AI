@@ -1,5 +1,8 @@
+import {safeFile} from './paths.js'
 import {modelPicker,accountTools,operations,billingPanel} from './operations.js'
-let controller
+let controller,draft,activeFile
+const dirty=()=>draft&&p&&JSON.stringify(p.files)!==JSON.stringify(draft)
+window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=true}})
 function choose(data){
  const mode=$('#modelChoice')?.value
  data.ai=!!mode
@@ -53,6 +56,10 @@ const docs={
  'Terms · draft':'Use only authorized files. Review exports before running them. No security guarantee. Local testing only. Legal review pending.'
 }
 async function route(){
+ if(dirty()&&location.hash!=='#project/'+p.id&&!confirm('Leave this project and discard unsaved changes?')){
+ history.replaceState(null,'','#project/'+p.id);return
+ }
+ draft=undefined;activeFile=undefined
  const [page='home',id]=location.hash.slice(1).split('/')
  document.title=(page?page.slice(0,40)+' · ':'')+'Nexora Build AI'
  window.scrollTo(0,0)
@@ -111,22 +118,35 @@ function studio(){
  frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(p.files['style.css']||'').replaceAll('<','')}</style>`+template.innerHTML
  }
  if(tab==='Code'){
- panel.innerHTML=`<div class="row"><select aria-label="File" id="file">${Object.keys(p.files).map(f=>`<option>${esc(f)}</option>`).join('')}</select>${btn('save','Save & check','primary')}${btn('repair','Harden HTML & retest')}</div><small>Save each file before switching. Unsaved changes are discarded.</small><textarea id="code" aria-label="Source code" spellcheck="false"></textarea>`
- const select=()=>$('#code').value=p.files[$('#file').value]
- $('#file').onchange=select;select()
+ draft??={...p.files}
+ const names=Object.keys(draft)
+ if(!names.includes(activeFile))activeFile=names[0]
+ panel.innerHTML=`<div class="row"><select aria-label="File" id="file">${names.map(f=>`<option ${f===activeFile?'selected':''}>${esc(f)}</option>`).join('')}</select>
+ ${btn('addFile','New file')}${btn('renameFile','Rename')}${btn('removeFile','Remove','warn')}${btn('save','Save all & check','primary')}${btn('repair','Harden saved HTML & retest')}</div>
+ <small>Work on multiple files before saving. Preview, hardening and ZIP use the saved version.</small>
+ <textarea id="code" aria-label="Source code" autocomplete="off" spellcheck="false"></textarea>
+ <output id="changes"></output>`
+ const code=$('#code')
+ const update=()=>{
+ const changed=[...new Set([...Object.keys(p.files),...Object.keys(draft)])].filter(name=>draft[name]!==p.files[name])
+ $('#changes').textContent=changed.length?'Unsaved · '+changed.join(', '):'No unsaved changes'
+ }
+ code.value=draft[activeFile];update()
+ code.oninput=()=>{draft[activeFile]=code.value;update()}
+ $('#file').onchange=()=>{activeFile=$('#file').value;code.value=draft[activeFile];code.focus()}
  }
  if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2><p>Automated checks and file inventory for this version. Container checks depend on local setup. </p><h3>Local integrity checks</h3><p>Once an hour while this studio is open, check the latest signed snapshot for changes. No live site checks or external notifications.</p>'+(p.watch?'<p>'+esc(p.watch.checked?'v'+p.watch.version+' · '+p.watch.result+' · '+new Date(p.watch.checked).toLocaleString():'Enabled · awaiting first check')+'</p>':'')+btn('watch',p.watch?'Disable checks':'Enable hourly integrity checks')+(r.activity||[]).map(([role,note])=>'<div class="row between line"><b>'+esc(role)+'</b>'+esc(note)+'</div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
  if(tab==='Passport'){
- panel.innerHTML=`<h2>Nexora Security Passport</h2><p>${p.id} · v${p.v} · ${esc(p.integrity)}<br>${esc(r.verifiedAt)} · ${esc(r.tool)}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${esc(r.limitations)}</p>${btn('review','Recheck')} ${btn('json','Save JSON')} ${btn('print','Print / PDF')} ${btn('prompt','Repair instructions')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${esc(f.severity)} · ${esc(f.title)}<br>${esc(f.impact||'')} ${esc(f.fix)} ${esc(f.status)}</p>`).join('')}<h3>Dependencies</h3><p>${(r.dependencies||[]).map(d=>esc(d.name)+' '+esc(d.range)).join(', ')||'No npm declarations recorded.'} Advisory coverage is incomplete.</p><h3>Evidence</h3>${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
+ panel.innerHTML=`<h2>Nexora Security Passport</h2><p>${p.id} · v${p.v} · ${esc(p.integrity)}<br>${esc(r.verifiedAt)} · ${esc(r.tool)}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${esc(r.limitations)}</p>${btn('review','Recheck')} ${btn('json','Save JSON')} <a download href="/passport-public.pem">Public key</a> ${btn('print','Print / PDF')} ${btn('prompt','Repair instructions')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${esc(f.severity)} · ${esc(f.title)}<br>${esc(f.impact||'')} ${esc(f.fix)} ${esc(f.status)}</p>`).join('')}<h3>Dependencies</h3><p>${(r.dependencies||[]).map(d=>esc(d.name)+' '+esc(d.range)).join(', ')||'No npm declarations recorded.'} Advisory coverage is incomplete. ${esc(r.feed?.attribution||'')}</p><h3>Evidence</h3>${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
  }
- if(tab==='Versions')panel.innerHTML=`${p.kind==='Import'?'':`<h3>Regenerate from template</h3><p>Replaces edited files in a new snapshot. Previous versions remain available.</p><textarea id="brief" aria-label="New brief">${esc(p.history.at(-1).brief)}</textarea>${modelPicker(home)+btn('rebuild','Generate version')}`}<h3 class="line">History</h3>${p.history.map(x=>`<div class="line">v${x.v} · ${esc(x.brief)} ${x.v!==p.v?btn('restore:'+x.v,'Restore'):''}</div>`).join('')}<br>${btn('delete','Delete project','warn')}`
+ if(tab==='Versions')panel.innerHTML=`${p.kind==='Import'?'':`<h3>Regenerate from template</h3><p>Replaces edited files in a new snapshot. Previous versions remain available.</p><textarea id="brief" aria-label="New brief">${esc(p.history.at(-1).brief)}</textarea>${modelPicker(home)+btn('rebuild','Generate version')}`}<h3 class="line">History</h3>${p.history.map(x=>`<div class="line">v${x.v} · ${esc(x.brief)} ${x.v!==p.v?btn('compare:'+x.v,'Compare')+btn('restore:'+x.v,'Restore'):''}</div>`).join('')}<br>${btn('delete','Delete project','warn')}`
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 main.onsubmit=e=>{
  e.preventDefault()
  const form=e.target,b=Object.fromEntries(new FormData(form))
  run(async()=>{
- if(form.id==='change'){p=await api('refine',{id:p.id,v:p.v,brief:b.instruction});return studio()}
+ if(form.id==='change'){if(dirty())throw Error('Save your draft in Code first.');draft=undefined;p=await api('refine',{id:p.id,v:p.v,brief:b.instruction});return studio()}
  if(form.id==='issueCode'){form.reset();$('#codeOutput').textContent=(await api('issueCode',b)).code;return}
  if(form.id==='provider'){b.budget=Number(b.budget);form.elements.key.value='';await api('provider',b);return route()}
  if(form.matches('.pricing')){for(const k of ['price','projects','scans'])b[k]=Number(b[k]);await api('pricing',b);return route()}
@@ -153,6 +173,23 @@ main.onclick=e=>{
  const [a,arg]=key.split(':')
  run(async()=>{
  if(a==='tab'){tab=arg;return studio()}
+ if(['addFile','renameFile','removeFile'].includes(a)){
+ if(a==='removeFile'){
+ if(Object.keys(draft).length===1)throw Error('Keep at least one file')
+ if(!confirm('Remove '+activeFile+' from the draft?'))return
+ delete draft[activeFile]
+ }else{
+ const name=prompt('Relative source path, for example pages/about.html',a==='renameFile'?activeFile:'')?.trim()
+ if(!name||a==='renameFile'&&name===activeFile)return
+ if(!safeFile(name)||Object.keys(draft).some(x=>x.toLowerCase()===name.toLowerCase()))throw Error('Choose a supported, unique relative path.')
+ if(a==='addFile'&&Object.keys(draft).length>=25)throw Error('25 file limit')
+ draft[name]=a==='addFile'?'':draft[activeFile]
+ if(a==='renameFile')delete draft[activeFile]
+ activeFile=name
+ }
+ return studio()
+ }
+ if(dirty()&&['review','repair','restore','delete','rebuild'].includes(a))throw Error('Save your draft in Code first.')
  if(a==='width'){$('iframe').style.maxWidth=arg;return}
  if(a==='print')return window.print()
  if(a==='prompt'){
@@ -187,10 +224,19 @@ main.onclick=e=>{
  if(a==='watch'){p.watch=(await api(a,{id:p.id,enabled:!p.watch})).watch;return studio()}
  if(a==='export')return download(await api(a,b),'nexora-v'+p.v+'.zip')
  if(a==='delete'){if(confirm('Delete all versions?')){await api(a,b);go('home')}return}
- if(a==='save')b.files={...p.files,[$('#file').value]:$('#code').value}
+ if(a==='save')b.files=draft
+ if(a==='compare'){
+ const old=await api('open',{id:p.id,v:Number(arg)})
+ const names=new Set([...Object.keys(p.files),...Object.keys(old.files)])
+ const summary=[...names].filter(f=>p.files[f]!==old.files[f]).map(f=>!Object.hasOwn(p.files,f)?'Removed · '+f:!Object.hasOwn(old.files,f)?'Added · '+f:'Changed · '+f)
+ let diff=$('#comparison')
+ if(!diff){diff=document.createElement('pre');diff.id='comparison';$('#panel').append(diff)}
+ diff.textContent='v'+old.v+' → v'+p.v+'\\n'+(summary.join('\\n')||'Identical file contents')
+ diff.scrollIntoView({block:'nearest'});return
+ }
  if(a==='restore')b.from=Number(arg)
  if(a==='rebuild'){b.brief=$('#brief').value;choose(b)}
- p=await api(a,b);tab='Passport';studio()
+ p=await api(a,b);draft=undefined;tab='Passport';studio()
  })
 }
 $('.skip').onclick=e=>{e.preventDefault();main.tabIndex=-1;main.focus()}

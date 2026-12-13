@@ -1,11 +1,11 @@
 import {crc32,inflateRawSync} from 'node:zlib'
 import {safePath,uniquePaths} from './paths.js'
 // In-memory only. Accept a deliberately narrow subset of single-volume ZIP.
-export function unpack(buffer){
+export function unpack(buffer,limit=120000){
  const reject=()=>{throw Error('Unsupported archive')}
  const u16=i=>buffer.readUInt16LE(i),u32=i=>buffer.readUInt32LE(i)
  const end=buffer.length-22
- if(end<0||buffer.length>120000||u32(end)!==0x06054b50||u32(end+4)||u16(end+20))reject()
+ if(end<0||buffer.length>Math.min(limit,170000)||u32(end)!==0x06054b50||u32(end+4)||u16(end+20))reject()
  const count=u16(end+10),start=u32(end+16)
  if(!count||count>60||u16(end+8)!==count||start+u32(end+12)!==end)reject()
  let pos=start,total=0,offset=0

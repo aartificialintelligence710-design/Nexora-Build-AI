@@ -40,6 +40,7 @@ function billing(){
 }
 const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/javascript']],['/ui.css',['ui.css','text/css']],['/logo.svg',['logo.svg','image/svg+xml']]])
 pages.set('/operations.js',['operations.js','text/javascript'])
+pages.set('/paths.js',['paths.js','text/javascript'])
 let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
@@ -63,6 +64,11 @@ http.createServer(async(q,r)=>{
  const send=x=>r.end(JSON.stringify(x))
  try{
  if(q.headers.host!==host)fail('Host rejected',403)
+ if(q.method==='GET'&&q.url==='/passport-public.pem'){
+ r.setHeader('Content-Type','application/octet-stream')
+ r.setHeader('Content-Disposition','attachment; filename="passport-public.pem"')
+ return r.end(issuer)
+ }
  if(q.method==='GET'&&pages.has(q.url)){const [file,type]=pages.get(q.url);r.setHeader('Content-Type',type+'; charset=utf-8');return r.end(readFileSync(file))}
  if(q.method!=='POST'||q.url!=='/api'||q.headers.origin!=='http://'+host||q.headers['content-type']!=='application/json')fail('Origin rejected',403)
  if(Date.now()>period){period=Date.now()+60000;count=auth=0}

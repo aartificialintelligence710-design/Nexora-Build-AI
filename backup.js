@@ -1,16 +1,30 @@
 import {DatabaseSync,backup} from 'node:sqlite'
-import {existsSync,copyFileSync,constants} from 'node:fs'
+import {existsSync,readFileSync,openSync,closeSync} from 'node:fs'
+import {createPrivateKey} from 'node:crypto'
+import {join} from 'node:path'
+import {publicKey,authentic} from './evidence.js'
 const [action,path]=process.argv.slice(2),live=process.env.DB||'studio.db'
 if(!path||!['save','restore'].includes(action))throw Error('Use node backup.js save|restore filename')
 const save=action==='save'
 const db=new DatabaseSync(save?live:path,{readOnly:true})
 if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok'||db.prepare('PRAGMA user_version').get().user_version!==1)throw Error('Invalid backup')
 db.prepare('SELECT id,email FROM users').get()
+if(!save){
+ let issuer
+ for(const row of db.prepare('SELECT project,v,report,files FROM versions').iterate()){
+ const report=JSON.parse(row.report)
+ if(!report.signature)continue
+ issuer??=publicKey(createPrivateKey(readFileSync(join(process.env.NEXORA_KEY_DIR||'private','passport.pem'))))
+ if(!authentic(report,JSON.parse(row.files),issuer,row.project,row.v))throw Error('Signed snapshot mismatch. Verify the original signing key and backup.')
+ }
+}
+const destination=save?path:live
+if(['','-wal','-shm','-journal'].some(suffix=>existsSync(destination+suffix)))throw Error('Choose a new destination without SQLite sidecars')
+closeSync(openSync(destination,'wx',0o600))
+await backup(db,destination)
 if(save){
- if(existsSync(path))throw Error('Choose a new file')
- await backup(db,path)
+ console.log('Protect the signing key and vault key separately.')
 }else{
- copyFileSync(path,live,constants.COPYFILE_EXCL)
  const restored=new DatabaseSync(live)
  restored.exec('DELETE FROM sessions')
  if(restored.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='recovery'").get())restored.exec('DELETE FROM recovery')
