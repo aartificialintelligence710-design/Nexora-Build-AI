@@ -1,3 +1,5 @@
+Added qa-linux.js and in-container checks of actual kernel controls. Deadline, oversized output and runtime failure are distinguished. Container execution is unverified on this Windows machine.
+
 0.3 follow-up. Fixed unsigned evidence downgrade on snapshot access and backup recovery. Guard now accepts small local source folders with preserved relative paths.
 
 0.3 continued. Verified small-model CPU generation and optional local launcher, added hourly opt-in signature checks, cross-browser tests, multi-file drafts, version comparison, recovery with signed project validation, test checkout and downloadable test receipts, independent confirmation of claimed markup changes, per-stage timings and offline ZIP verification.

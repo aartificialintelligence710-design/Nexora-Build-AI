@@ -12,6 +12,25 @@ async function fixture(){
  const fs=require('node:fs')
  const assert=require('node:assert/strict')
  assert.equal(process.getuid(),65534)
+ assert.equal(process.versions.node.split('.')[0],'24')
+ const read=path=>fs.readFileSync(path,'utf8').trim()
+ const status=read('/proc/self/status')
+ assert.match(status,/^CapEff:\s+0+$/m)
+ assert.match(status,/^NoNewPrivs:\s+1$/m)
+ const mounts=read('/proc/self/mountinfo').split('\n').map(row=>row.split(' '))
+ const root=mounts.find(row=>row[4]==='/')
+ const job=mounts.find(row=>row[4]==='/job')
+ assert.ok(root[5].split(',').includes('ro'))
+ for(const flag of ['rw','noexec','nosuid','nodev'])assert.ok(job[5].split(',').includes(flag))
+ assert.equal(job[job.indexOf('-')+1],'tmpfs')
+ const space=fs.statfsSync('/job')
+ assert.ok(space.blocks>0&&space.bsize*space.blocks<=8*1024*1024)
+ // Require cgroup v2 files in the container's own cgroup namespace.
+ assert.equal(read('/sys/fs/cgroup/memory.max'),String(192*1024*1024))
+ assert.equal(read('/sys/fs/cgroup/memory.swap.max'),'0')
+ assert.equal(read('/sys/fs/cgroup/pids.max'),'32')
+ const [quota,period]=read('/sys/fs/cgroup/cpu.max').split(/\s+/).map(Number)
+ assert.equal(quota/period,0.5)
  assert.deepEqual(Object.keys(require('node:os').networkInterfaces()).filter(n=>n!=='lo'),[])
  let raw=''
  process.stdin.setEncoding('utf8')
@@ -48,15 +67,15 @@ const socket=process.platform==='win32'?'npipe:////./pipe/docker_engine':'unix:/
 export function command(args,input='',timeout=5000,launch=spawn){
  return new Promise((resolve,reject)=>{
  const child=launch('docker',['--host',socket,...args],{windowsHide:true,stdio:['pipe','pipe','ignore']})
- let output='',interrupted=false
- const stop=()=>{interrupted=true;child.kill()}
- const timer=setTimeout(stop,timeout)
+ let output='',interrupted=''
+ const stop=reason=>{interrupted=reason;child.kill()}
+ const timer=setTimeout(()=>stop('deadline'),timeout)
  child.on('error',()=>{clearTimeout(timer);reject(Error('Docker unavailable'))})
  child.stdin.on('error',()=>{})
- child.stdout.on('data',b=>{if(!interrupted){output+=b;if(output.length>1024)stop()}})
+ child.stdout.on('data',b=>{if(!interrupted){output+=b;if(output.length>1024)stop('output')}})
  child.on('close',code=>{
  clearTimeout(timer)
- if(interrupted||code===null||[125,126,127].includes(code))return reject(Error('Interrupted'))
+ if(interrupted||code===null||[125,126,127].includes(code))return reject(Error('Interrupted · '+(interrupted||'runtime')))
  resolve({code,output})
  })
  child.stdin.end(input)

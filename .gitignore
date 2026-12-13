@@ -5,3 +5,4 @@ private/
 history.bundle
 node_modules/
 *.gguf
+/releases/

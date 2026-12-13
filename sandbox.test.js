@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
+import {Script} from 'node:vm'
 import {build} from './engine.js'
 import {patch} from './review.js'
 import {sandbox,command} from './sandbox.js'
@@ -8,9 +9,15 @@ import {sandbox,command} from './sandbox.js'
 const image='node@sha256:'+'1'.repeat(64)
 const design={name:'Test',brief:'List',copy:{}}
 const files=patch(build('Test','List','Tasks'))
+test('operator fixture is syntactically valid with explicit kernel checks',async()=>{
+ const {options}=await import('./sandbox.js')
+ const source=options(image,'test').at(-1)
+ new Script(source)
+ for(const control of ['CapEff','NoNewPrivs','memory.max','memory.swap.max','cpu.max','pids.max','mountinfo','statfsSync'])assert.ok(source.includes(control))
+})
 test('deadline, output limit and missing executable interrupt real child processes',async()=>{
  for(const [code,ms] of [['setInterval(()=>{},1000)',50],['process.stdout.write("a".repeat(2000))',3000]]){
- await assert.rejects(command([],'',ms,(_,args,opts)=>spawn(process.execPath,['-e',code],opts)),/Interrupted/)
+ await assert.rejects(command([],'',ms,(_,args,opts)=>spawn(process.execPath,['-e',code],opts)),ms===50?/Interrupted · deadline/:/Interrupted · output/)
  }
  await assert.rejects(command([],'',2000,(_,args,opts)=>spawn('missing-nexora-test-command',[],opts)),/unavailable/)
 })

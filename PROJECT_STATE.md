@@ -1,3 +1,5 @@
+Latest verification · 24/24 local Node tests. The separate Linux container integration check is incomplete on Windows, exit 2. The next step on a suitable worker and the next independent local task are listed in RESUME.md and TASKS.md. See the full verification history and limitations in TEST_RESULTS.md. The releases directory is for local Git bundles and tracked-source ZIPs only. It excludes private dependencies and data.
+
 # Active local checkpoint · 0.3 · 2026-12-13
 
 The master branch continues the original ten commits. Use git log -1 and git status -sb for the current checkpoint. No original source was replaced during history recovery. The ignored original history.bundle ends at 3fa0c21. Keep all later commits. Node 24.24.0, Chrome and Edge, Playwright 1.62.1 and the optional verified local CPU runtime are available here. No user database was used for tests.
