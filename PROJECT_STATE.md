@@ -1,1 +1,1 @@
-Local implementation underway. Node 24, SQLite. No external credentials or deployment authorized.
+Local alpha 0.1. Milestones 1–6 partially implemented. PWA template and initial QA cover parts of 7–8. No milestone certified complete. Last verified flows in TEST_RESULTS.md. Current task and next work in TASKS.md. No secrets required for local templates. No remote deployment, billing or scheduled monitor enabled. See git log --stat for file changes.

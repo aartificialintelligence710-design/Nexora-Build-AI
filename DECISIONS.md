@@ -1,0 +1,1 @@
+Node 24 built-ins and SQLite minimize installation and memory needs. No runtime package downloads. Fixed templates rather than executing generated code. Ollama supplies optional copy only. Isolated commercial infrastructure unavailable. No external scans, public deployment or payments. Production gate stays blocked. No competitors' assets used.

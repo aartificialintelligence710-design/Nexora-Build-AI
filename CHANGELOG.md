@@ -1,0 +1,1 @@
+0.1 Local alpha. Added founder brief and checkpoint workflow, local account studio, project templates, Guard text rules, history, versioned reports, ZIP export, local model adapter, plan simulation, operator summary, backup utility and automated tests.

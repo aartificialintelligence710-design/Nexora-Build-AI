@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {once} from 'node:events'
+import {build,inspect,gate,repair} from './engine.js'
+test('clean and synthetic fixtures, repair and gate',()=>{
+ const f=build('Garden','green garden','PWA')
+ const r=inspect(f,'PWA')
+ assert.equal(r.findings.length,0);assert.equal(r.gate,'Blocked')
+ assert.ok(!r.tests.some(t=>t.status==='Failed'))
+ assert.equal(inspect({'a.js':'const apiKey="synthetic-example"'},'Import').findings.length,1)
+ assert.equal(gate([],[]),'Blocked')
+ assert.equal(gate([{status:'Passed'}],[{severity:'High'}]),'Blocked')
+ assert.match(repair({'index.html':'<head></head>'})['index.html'],/viewport/)
+})
+async function wait(proc,url){
+ for(let i=0;i<50;i++){
+ if(proc.exitCode!==null)throw Error('Child exited')
+ try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,80))}
+ }
+ throw Error('timeout')
+}
+test('studio integration',async t=>{
+ const proc=spawn(process.execPath,['server.js'],{env:{...process.env,DB:':memory:',PORT:'3891',ADMIN_ID:'1',OLLAMA_MODEL:''},stdio:'inherit'})
+ t.after(()=>proc.kill())
+ const origin='http://127.0.0.1:3891'
+ await wait(proc,origin)
+ let cookie=''
+ async function call(action,data={},status=200,source=origin){
+ const r=await fetch(origin+'/api',{method:'POST',headers:{origin:source,cookie,'content-type':'application/json'},body:JSON.stringify({action,...data})})
+ assert.equal(r.status,status,action)
+ if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0]
+ return action==='export'&&status===200?Buffer.from(await r.arrayBuffer()):r.json()
+ }
+ const credentials={email:'local@example.org',password:'test-only-long'}
+ await call('register',credentials)
+ await call('admin');await call('home',{},403,'https://example.org')
+ const input={kind:'Tasks',brief:'weekly tasks',name:'Orders'}
+ await call('new',{...input,ai:true},503)
+ await call('new',{...input,kind:'Import',files:{'../a.js':'x'}},400)
+ const {id,files}=await call('new',input)
+ await call('save',{id,v:1,files:{...files,'index.html':'<head></head>'}})
+ await call('repair',{id,v:2})
+ await call('save',{id,v:1,files},409)
+ const x=await call('restore',{id,v:3,from:1})
+ assert.deepEqual(x.files,files);assert.equal(x.v,4)
+ const z=await call('export',{id});assert.equal(z.readUInt32LE(),0x04034b50)
+ await call('plan',{plan:'Agency'});assert.equal((await call('home')).user.plan,'Agency')
+ await call('logout');await call('home',{},401)
+ await call('register',{...credentials,email:'other@example.org'})
+ await call('admin',{},400)
+ for(const a of ['open','export','delete','restore'])await call(a,{id},404)
+ await call('erase',{confirm:'other@example.org'})
+ await call('login',credentials);await call('delete',{id});assert.equal((await call('home')).projects.length,0)
+})
+test('trusted task template CRUD in disposable folder',async t=>{
+ const path=mkdtempSync(join(tmpdir(),'nexora-'))
+ for(const [name,s] of Object.entries(build('Tasks','daily','Tasks')))writeFileSync(join(path,name),s)
+ const proc=spawn(process.execPath,['start.cjs'],{cwd:path,stdio:'inherit'})
+ t.after(async()=>{if(proc.exitCode===null){const done=once(proc,'exit');proc.kill();await done}rmSync(path,{recursive:true,force:true})})
+ const origin='http://127.0.0.1:4090'
+ await wait(proc,origin)
+ const send=async body=>(await fetch(origin+'/tasks',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)})).json()
+ const rows=await send({title:'Order 4'})
+ assert.equal((await send({}))[0].title,'Order 4')
+ assert.deepEqual(await send({done:rows[0].id}),[])
+})
