@@ -2,6 +2,7 @@ import {unpack} from './archive.js'
 import {refine} from './refine.js'
 import {monitor} from './monitor.js'
 import {migrateLegacy,historical} from './legacy.js'
+import {operatorProof} from './operator.js'
 import {stripeSandbox,redeem} from './billing.js'
 import {safeFile,uniquePaths} from './paths.js'
 import {enabled,providers,lock,unlock} from './vault.js'
@@ -28,6 +29,7 @@ function currentPlan(uid){
 const one=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
 // An unset or unregistered ID must never turn a future signup into an administrator.
 const operator=/^[1-9]\d*$/.test(process.env.ADMIN_ID||'')?one('SELECT id FROM users WHERE id=?',process.env.ADMIN_ID)?.id:null
+const proof=operatorProof(db,process.env.ADMIN_TOTP_SECRET,operator)
 function event(owner,action){
  run('INSERT INTO events(owner,action) VALUES(?,?)',owner,action)
  run('DELETE FROM events WHERE owner=? AND id NOT IN (SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 250)',owner,owner)
@@ -121,7 +123,16 @@ http.createServer(async(q,r)=>{
  }
  const user=one('SELECT users.id,email,plan,tokens FROM users JOIN sessions ON users.id=sessions.owner WHERE token=?',token)
  if(!user)fail('Sign in first',401)
- const uid=user.id,admin=uid===operator
+ const uid=user.id,operatorAccount=uid===operator
+ const needsProof=operatorAccount&&!!proof&&!proof.active(token)
+ const admin=operatorAccount&&!needsProof
+ if(a==='unlock'&&operatorAccount&&proof){
+ if(++auth>12)fail('Try again in a minute',429)
+ if(!proof.confirm(token,b.code))fail('Invalid or previously used code',403)
+ event(uid,'operator challenge passed')
+ return send({})
+ }
+ if(needsProof&&['admin','maintenance','pricing','resolve'].includes(a))fail('Verify your authenticator code again',403)
  const periodKey=new Date().toISOString().slice(0,7)
  user.plan=currentPlan(uid)
  const ac=new AbortController()
@@ -215,7 +226,7 @@ http.createServer(async(q,r)=>{
  run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
  return send({tokens:result.tokens})}catch(e){if(e.status===429)throw e;fail('Model unavailable or busy',503)}
  }
- if(a==='home')return send({maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
+ if(a==='home')return send({maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
  if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens,coalesce(scans,0) scans,coalesce(requests,0) requests FROM users LEFT JOIN usage ON owner=id AND period=?',periodKey),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT id,owner,message,closed FROM tickets LEFT JOIN resolutions ON ticket=id ORDER BY id DESC LIMIT 100'),memory:Math.round(process.memoryUsage().rss/1048576),uptime:Math.round(process.uptime())})
  if(admin&&a==='maintenance'&&typeof b.enabled==='boolean'){
  run("INSERT OR REPLACE INTO settings VALUES('maintenance',?)",b.enabled?'on':'off')

@@ -20,7 +20,11 @@ const btn=(id,title,c='')=>`<button class="${c}" data-do="${id}">${title}</butto
 const links=o=>Object.entries(o).map(([k,v])=>`<a class="${location.hash==='#'+k?'active':''}" href="#${k}">${v}</a>`).join('')
 const api=async(action,data={})=>{
  const r=await fetch('/api',{signal:controller?.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})})
- if(!r.ok)throw Error((await r.json()).error)
+ if(!r.ok){
+ const {error}=await r.json()
+ if(error==='Verify your authenticator code again')await route()
+ throw Error(error)
+ }
  return action==='export'?r.blob():r.json()
 }
 async function run(fn){
@@ -64,7 +68,7 @@ async function route(){
  document.title=(page?page.slice(0,40)+' · ':'')+'Nexora Build AI'
  window.scrollTo(0,0)
  try{home=await api('home')}catch(e){if(e.message!=='Sign in first')throw e;home=null}
- $('#nav').innerHTML=links(home?{home:'Projects',new:'Builder',guard:'Guard',help:'Guide',account:'Account',...(home.admin?{admin:'Admin'}:{})}:{home:'Overview',help:'Guide & pricing',login:'Sign in',register:'Get started'})
+ $('#nav').innerHTML=links(home?{home:'Projects',new:'Builder',guard:'Guard',help:'Guide',account:'Account',...(home.admin||home.needsProof?{admin:'Admin'}:{})}:{home:'Overview',help:'Guide & pricing',login:'Sign in',register:'Get started'})
  if(page==='help'){
  const sections=Object.entries(docs)
  const selected=sections.find((_,i)=>id===String(i))
@@ -78,6 +82,8 @@ async function route(){
  }
  main.innerHTML=`<section class="hero cover"><div><span class="eyebrow">NEXORA &nbsp; / &nbsp; LOCAL STUDIO</span><h1>Build Anything.<br><em>Secure Everything.</em></h1><p>Describe your idea. Create a working web project, inspect the source and see which checks still need attention.</p><div class="row"><a class="btn" href="#register">Start building &nbsp; ↗</a><a href="#help/1">How it works →</a></div></div>${art}</section><div class="row between section"><h2>Choose a starting point</h2><a href="#help">Explore the guide ↗</a></div><div class="grid starters">${Object.entries(templates).map(([k,v],i)=>`<a class="card" href="#register/${k}"><span class="chip">0${i+1}</span><h3>${k} ↗</h3><p>${v}</p></a>`).join('')}</div>`;return
  }
+ if(page==='admin'&&home.needsProof){
+ main.innerHTML='<article class="auth"><h2>Unlock operations</h2><p>Enter a fresh code from your authenticator for ten minutes of operator access.</p><form id="unlock"><label>Six-digit code<input type="text" name="code" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"></label><button class="primary">Verify</button></form></article>';return}
  if(page==='admin'&&home.admin){main.innerHTML=operations(home,await api('admin'));return}
  if(page==='account'){
  main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article>${billingPanel(home,await api('billing'))}<article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recovery code</h3><p>Save one code offline in case you forget your password. It expires after 90 days. A new code replaces the old one.</p><form id="issueCode"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><button>Issue single-use code</button></form><output id="codeOutput"></output></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
@@ -151,6 +157,7 @@ main.onsubmit=e=>{
  const form=e.target,b=Object.fromEntries(new FormData(form))
  run(async()=>{
  if(form.id==='change'){if(dirty())throw Error('Save your draft in Code first.');draft=undefined;p=await api('refine',{id:p.id,v:p.v,brief:b.instruction});return studio()}
+ if(form.id==='unlock'){form.reset();await api('unlock',b);return route()}
  if(form.id==='issueCode'){form.reset();$('#codeOutput').textContent=(await api('issueCode',b)).code;return}
  if(form.id==='provider'){b.budget=Number(b.budget);form.elements.key.value='';await api('provider',b);return route()}
  if(form.matches('.pricing')){for(const k of ['price','projects','scans'])b[k]=Number(b[k]);await api('pricing',b);return route()}

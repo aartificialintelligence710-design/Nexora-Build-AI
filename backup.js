@@ -30,6 +30,7 @@ if(save){
  console.log('Protect the signing key and vault key separately.')
 }else{
  const restored=new DatabaseSync(live)
+ restored.exec('PRAGMA foreign_keys=ON')
  restored.exec('DELETE FROM sessions')
  if(restored.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='recovery'").get())restored.exec('DELETE FROM recovery')
  restored.close()

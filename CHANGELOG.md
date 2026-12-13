@@ -1,3 +1,5 @@
+Added optional operator authenticator enrollment helper, per-session verification, expiring grants and replay prevention. No real operator secret generated.
+
 Added qa-linux.js and in-container checks of actual kernel controls. Deadline, oversized output and runtime failure are distinguished. Container execution is unverified on this Windows machine.
 
 0.3 follow-up. Fixed unsigned evidence downgrade on snapshot access and backup recovery. Guard now accepts small local source folders with preserved relative paths.

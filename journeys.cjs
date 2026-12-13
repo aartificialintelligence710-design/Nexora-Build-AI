@@ -17,7 +17,9 @@ const root='http://127.0.0.1:3896'
  r.setHeader('Content-Type',({js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',webmanifest:'application/manifest+json'})[file.split('.').at(-1)])
  r.end(files[file])
  })
- const {cp:proc,stop}=require('./test-studio.cjs')('3896',{email:'operator@example.invalid',password:'test-account-only'})
+ const {totp,setupSecret}=await import('./operator.js')
+ const seed=setupSecret()
+ const {cp:proc,stop}=require('./test-studio.cjs')('3896',{email:'operator@example.invalid',password:'test-account-only'},seed)
  let browser
  try{
  await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('Studio failed to start')})])
@@ -107,6 +109,11 @@ const root='http://127.0.0.1:3896'
  await page.click('#support button')
  await page.getByText('Ticket saved locally.').waitFor()
  await page.click('[href="#admin"]')
+ const code=totp(seed,Math.floor(Date.now()/30000))
+ const blocked=await page.evaluate(async()=>Promise.all(['admin','maintenance','pricing','resolve'].map(async action=>(await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})})).status)))
+ assert.deepEqual(blocked,[403,403,403,403])
+ await page.fill('#unlock input',code)
+ await page.click('#unlock button')
  await page.click('[data-do="resolve:1"]')
  await page.getByText(/Closed \d/).waitFor()
  await page.click('[data-do=maintenance]')
