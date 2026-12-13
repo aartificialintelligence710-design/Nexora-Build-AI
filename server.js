@@ -1,0 +1,114 @@
+import http from 'node:http'
+import {readFileSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
+import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
+import {promisify} from 'node:util'
+import {build,repair,inspect,hash} from './engine.js'
+import {generate} from './provider.js'
+import {zip} from './zip.js'
+const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
+const db=new DatabaseSync(process.env.DB||'studio.db')
+db.exec(readFileSync('schema.sql','utf8'))
+const one=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
+const fail=(message='Invalid request',status=400)=>{throw {message,status}}
+const str=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max?s.trim():fail()
+const plans={Free:5,Starter:10,Professional:25,Business:50,Agency:100}
+const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/javascript']],['/ui.css',['ui.css','text/css']],['/logo.svg',['logo.svg','image/svg+xml']]])
+let period=0,count=0,auth=0
+function validate(files){
+ if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
+ for(const [f,s] of Object.entries(files))if(!/^[a-z0-9_-][a-z0-9_.-]{0,70}\.(html|css|js|cjs|json|webmanifest|svg|txt|md|ts|py|sql)$/i.test(f)||f.includes('..')||typeof s!=='string'||s.includes('\0'))fail('Unsupported filename or content')
+}
+function snapshot(p,version){
+ const x=one('SELECT * FROM versions WHERE project=? AND v=?',p.id,version)
+ if(!x)fail('Version unavailable')
+ return {...p,v:x.v,brief:x.brief,files:JSON.parse(x.files),report:JSON.parse(x.report),history:all('SELECT v,brief FROM versions WHERE project=? ORDER BY v DESC',p.id)}
+}
+http.createServer(async(q,r)=>{
+ r.setHeader('Content-Type','application/json')
+ r.setHeader('Cache-Control','no-store')
+ r.setHeader('X-Content-Type-Options','nosniff')
+ r.setHeader('Referrer-Policy','no-referrer')
+ r.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+ const send=x=>r.end(JSON.stringify(x))
+ try{
+ if(q.headers.host!==host)fail('Host rejected',403)
+ if(q.method==='GET'&&pages.has(q.url)){const [file,type]=pages.get(q.url);r.setHeader('Content-Type',type+'; charset=utf-8');return r.end(readFileSync(file))}
+ if(q.method!=='POST'||q.url!=='/api'||q.headers.origin!=='http://'+host||q.headers['content-type']!=='application/json')fail('Origin rejected',403)
+ if(Date.now()>period){period=Date.now()+60000;count=auth=0}
+ if(++count>180)fail('Slow down',429)
+ let raw=''
+ q.setEncoding('utf8')
+ for await(const part of q){raw+=part;if(raw.length>180000)fail('Too large',413)}
+ const b=JSON.parse(raw),a=b.action
+ const token=hash(q.headers.cookie?.match(/(?:^|; )sid=([a-f0-9]{64})/)?.[1]||'')
+ run('DELETE FROM sessions WHERE expires<=?',Date.now())
+ if(['login','register'].includes(a)){
+ if(++auth>12)fail('Try again in a minute',429)
+ const email=str(b.email,160).toLowerCase()
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof b.password!=='string'||b.password.length<12||b.password.length>128)fail('Enter an email and 12–128 character password')
+ const u=one('SELECT * FROM users WHERE email=?',email),salt=u?.salt||randomBytes(16).toString('hex')
+ const digest=await promisify(scrypt)(b.password,salt,64)
+ let id
+ if(a==='register'&&!u)id=run('INSERT INTO users(email,salt,digest) VALUES(?,?,?)',email,salt,digest.toString('hex')).lastInsertRowid
+ else if(a==='login'&&u&&timingSafeEqual(digest,Buffer.from(u.digest,'hex')))id=u.id
+ else fail('Account or password unavailable',401)
+ const sid=randomBytes(32).toString('hex')
+ run('INSERT INTO sessions VALUES(?,?,?)',hash(sid),id,Date.now()+28800000)
+ r.setHeader('Set-Cookie','sid='+sid+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800')
+ return send({})
+ }
+ const user=one('SELECT users.id,email,plan,tokens FROM users JOIN sessions ON users.id=sessions.owner WHERE token=?',token)
+ if(!user)fail('Sign in first',401)
+ const uid=user.id,admin=String(uid)===process.env.ADMIN_ID&&!!process.env.ADMIN_ID
+ const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
+ if(a==='home')return send({user,admin,plans,projects:list(),model:process.env.OLLAMA_MODEL||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=?',uid)})
+ if(a==='admin'&&admin)return send({users:all('SELECT id,email,plan,tokens FROM users'),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT * FROM tickets')})
+ if(a==='support'){run('INSERT INTO tickets(owner,message) VALUES(?,?)',uid,str(b.message,1200));return send({})}
+ if(a==='plan'&&Object.hasOwn(plans,b.plan)&&typeof b.plan==='string'){
+ if(list().length>plans[b.plan])fail('Remove projects before downgrading')
+ run('UPDATE users SET plan=? WHERE id=?',b.plan,uid);run('INSERT INTO ledger(owner,plan,created) VALUES(?,?,?)',uid,b.plan,new Date().toISOString());return send({})}
+ if(a==='logout'||a==='erase'){
+ if(a==='erase'&&b.confirm===user.email)run('DELETE FROM users WHERE id=?',uid)
+ else if(a==='erase')fail()
+ run('DELETE FROM sessions WHERE token=?',token);r.setHeader('Set-Cookie','sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict');return send({})}
+ const fresh=a==='new'
+ let p=fresh?{id:randomUUID(),name:str(b.name,70),kind:b.kind}:one('SELECT id,name,kind FROM projects WHERE id=? AND owner=?',str(b.id,40),uid)
+ if(!p)fail('Unavailable',404)
+ const latest=fresh?0:one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v
+ if(a==='delete'){run('DELETE FROM projects WHERE id=?',p.id);return send({})}
+ if(a==='open')return send(snapshot(p,b.v||latest))
+ if(a==='export'){
+ const x=snapshot(p,b.v||latest)
+ r.setHeader('Content-Type','application/zip');return r.end(zip(x.files))}
+ if(!fresh&&latest!==b.v)fail('Reopen the latest version before editing',409)
+ if(latest>=100)fail('Version limit reached')
+ let files,brief,tokens=0
+ if(fresh||a==='rebuild'){
+ brief=str(b.brief,1800)
+ if(!['Website','PWA','Tasks','Import'].includes(p.kind))fail()
+ if(p.kind==='Import')files=b.files
+ else{
+ let copy={}
+ if(b.ai===true){
+ const ac=new AbortController();r.on('close',()=>ac.abort())
+ try{const result=await generate(brief,ac.signal);copy=result.copy;tokens=result.tokens}catch{fail('Local model unavailable or invalid output',503)}
+ }
+ files=build(p.name,brief,p.kind,copy)
+ }
+ }else if(a==='save'){files=b.files;brief='Source edit'}
+ else if(a==='restore'){files=snapshot(p,b.from).files;brief='Restored v'+b.from}
+ else if(a==='repair'){const old=snapshot(p,latest).files;files=repair(old);brief='Added mobile viewport';if(JSON.stringify(old)===JSON.stringify(files))fail('No automatic viewport fix available')}
+ else fail()
+ validate(files)
+ if(fresh&&list().length>=plans[user.plan])fail('Project limit reached')
+ const report={project:p.id,version:latest+1,...inspect(files,p.kind)}
+ db.exec('BEGIN')
+ try{
+ if(fresh)run('INSERT INTO projects VALUES(?,?,?,?)',p.id,uid,p.name,p.kind)
+ run('INSERT INTO versions VALUES(?,?,?,?,?)',p.id,latest+1,brief,JSON.stringify(files),JSON.stringify(report))
+ run('UPDATE users SET tokens=tokens+? WHERE id=?',tokens,uid);db.exec('COMMIT')
+ }catch(e){db.exec('ROLLBACK');throw e}
+ send(snapshot(p,latest+1))
+ }catch(e){r.statusCode=e.status||400;send({error:e.status?e.message:'Request could not be processed'})}
+}).listen(port,'127.0.0.1',()=>console.log('Nexora http://'+host))
