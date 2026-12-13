@@ -41,7 +41,8 @@ require('node:http').createServer(async(q,r)=>{
  q.setEncoding('utf8')
  for await(const part of q){raw+=part;if(raw.length>1024)throw Error()}
  const x=JSON.parse(raw)
- if(typeof x.title==='string'&&x.title.trim()&&x.title.length<=140)db.prepare('INSERT INTO tasks(title) VALUES(?)').run(x.title)
+ if(!x||typeof x!=='object'||Array.isArray(x))throw Error()
+ if(typeof x.title==='string'&&x.title.trim()&&x.title.length<=140&&Object.keys(x).length===1)db.prepare('INSERT INTO tasks(title) VALUES(?)').run(x.title);else if(Object.keys(x).length&&(!Number.isSafeInteger(x.done)||Object.keys(x).length!==1))throw Error()
  if(Number.isSafeInteger(x.done))db.prepare('DELETE FROM tasks WHERE id=?').run(x.done)
  r.setHeader('Content-Type','application/json')
  return r.end(JSON.stringify(db.prepare('SELECT * FROM tasks').all()))

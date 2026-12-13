@@ -30,6 +30,7 @@ test('import preserves original text and redacts findings',async()=>{
 test('constrained design fields cannot substitute executable source',()=>{
  const files=build('Shop','bookings','Records',{fields:[{type:'script',label:'<tag>'}],headline:'<script>',layout:'cards'})
  assert.match(files['index.html'],/&lt;script&gt;/)
+ assert.match(files['index.html'],/&lt;tag&gt;<input required type="text"/)
  assert.match(files['app.js'],/"type":"text"/)
  assert.match(files['start.cjs'],/UPDATE tasks/)
 })

@@ -1,5 +1,6 @@
 import {unpack} from './archive.js'
 import {refine} from './refine.js'
+import {monitor} from './monitor.js'
 import {stripeSandbox,redeem} from './billing.js'
 import {safeFile,uniquePaths} from './paths.js'
 import {enabled,providers,lock,unlock} from './vault.js'
@@ -30,6 +31,8 @@ function event(owner,action){
  run('DELETE FROM events WHERE owner=? AND id NOT IN (SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 250)',owner,owner)
 }
 const fail=(message='Invalid request',status=400)=>{throw {message,status}}
+const watches=monitor(db,issuer,event)
+watches.schedule()
 const str=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max?s.trim():fail()
 function billing(){
  const tiers=all('SELECT * FROM pricing ORDER BY projects')
@@ -233,7 +236,12 @@ http.createServer(async(q,r)=>{
  const latest=fresh?0:one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v
  if(a==='deploy')fail('Production disabled. Required evidence and authorization incomplete.',403)
  if(a==='delete'){event(uid,'delete project');run('DELETE FROM projects WHERE id=?',p.id);return send({})}
- if(a==='open')return send(snapshot(p,b.v||latest))
+ if(a==='watch'&&typeof b.enabled==='boolean'){
+ watches.configure(p.id,b.enabled)
+ event(uid,b.enabled?'integrity enabled':'integrity disabled')
+ return send({watch:watches.status(p.id)})
+ }
+ if(a==='open')return send({...snapshot(p,b.v||latest),watch:watches.status(p.id)})
  if(a==='export'){
  event(uid,'export');const x=snapshot(p,b.v||latest)
  r.setHeader('Content-Type','application/zip');return r.end(zip(x.files))}
@@ -279,6 +287,6 @@ http.createServer(async(q,r)=>{
  run('INSERT INTO versions VALUES(?,?,?,?,?)',p.id,latest+1,brief,JSON.stringify(files),JSON.stringify(report))
  run('UPDATE users SET tokens=tokens+? WHERE id=?',tokens,uid);db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
- send(snapshot(p,latest+1))
+ send({...snapshot(p,latest+1),watch:watches.status(p.id)})
  }catch(e){r.statusCode=e.status||400;send({error:e.status?e.message:'Request could not be processed'})}
 }).listen(port,'127.0.0.1',()=>console.log('Nexora http://'+host))

@@ -14,7 +14,7 @@ const {once}=require('node:events')
  const cp=require('node:child_process').spawn(process.execPath,['start.cjs'],{cwd:path,env:{},stdio:'inherit'})
  let browser
  try{
- browser=await chromium.launch({channel:'chrome',headless:true})
+ browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL==='msedge'?'msedge':'chrome',headless:true})
  const page=await browser.newPage({viewport:{width:375,height:780}})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -24,6 +24,11 @@ const {once}=require('node:events')
  for(const [i,v] of ['Notebook','8','140'].entries())await page.fill('[name=field'+i+']',v)
  await page.click('button:text("Add record")')
  await page.getByText('Notebook').waitFor()
+ const origin='http://127.0.0.1:4090'
+ for(const data of [{values:['Bad','bogus','1'],editing:null},{done:1,values:['Bad','9','1'],editing:null},{title:'wrong'},[]]){
+ const result=await page.request.post(origin+'/tasks',{headers:{origin,'content-type':'application/json'},data})
+ assert.equal(result.status(),400)
+ }
  await page.reload()
  await page.click('button:text("Edit")')
  await page.fill('[name=field1]','12')

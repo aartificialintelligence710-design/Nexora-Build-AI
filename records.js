@@ -16,10 +16,9 @@ export function schema(brief,copy){
 function client(fields){
  const form=document.querySelector('form'),out=document.querySelector('tbody'),search=document.querySelector('#search')
  const controls=fields.map(({label,type},i)=>{
- const input=document.createElement('input'),wrap=document.createElement('label')
+ const input=form.elements['field'+i]
  input.type=type;input.required=true;input.maxLength=120;input.name='field'+i
  if(type==='number')input.step='any'
- wrap.append(label,input);form.insertBefore(wrap,form.querySelector('button'))
  const th=document.createElement('th');th.textContent=label;document.querySelector('thead tr').append(th)
  return input
  })
@@ -60,10 +59,12 @@ function client(fields){
 }
 export function records(files,fields){
  const data=JSON.stringify(fields)
+ const inputs=fields.map(({label,type},index)=>'<label>'+label.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'<input required type="'+type+'" name="field'+index+'"></label>').join('')
  files['app.js']='('+client.toString()+')('+data+')'
- files['index.html']=files['index.html'].replace(/<form>.*?<\/ul>/,'<form><button>Add record</button><button type="reset">Clear</button></form><output role="status"></output><input id="search" aria-label="Search records" placeholder="Search records"><p id="count"></p><div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div>').replace('>Tasks ↓','>Records ↓')
+ files['index.html']=files['index.html'].replace(/<form>.*?<\/ul>/,()=>'<form>'+inputs+'<button>Add record</button><button type="reset">Clear</button></form><output role="status"></output><input id="search" aria-label="Search records" placeholder="Search records"><p id="count"></p><div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div>').replace('>Tasks ↓','>Records ↓')
  files['style.css']+='form{flex-wrap:wrap;justify-content:start;align-items:end}label{display:grid;flex:1 1 160px;font-size:15px}input{max-width:100%}.scroll{overflow:auto}table{width:100%;text-align:left}td,th{padding:12px;border-bottom:1px solid #bbb}td button{margin:3px;font-size:14px}'
- files['start.cjs']=files['start.cjs'].replace('1024','12000').replace(/if\(typeof x.title.*\n/,()=>`if(x.values){
+ files['start.cjs']=files['start.cjs'].replace('1024','12000').replace(/if\(typeof x.title.*\n/,()=>`if(Object.hasOwn(x,'values')){
+ if(Object.keys(x).length!==2||!Object.hasOwn(x,'editing'))throw Error()
  const fields=${data}
  if(!Array.isArray(x.values)||x.values.length!==fields.length)throw Error()
  for(const [i,v] of x.values.entries()){
@@ -76,7 +77,7 @@ export function records(files,fields){
  const title=JSON.stringify(x.values)
  if(x.editing===null)db.prepare('INSERT INTO tasks(title) VALUES(?)').run(title)
  else if(!Number.isSafeInteger(x.editing)||!db.prepare('UPDATE tasks SET title=? WHERE id=?').run(title,x.editing).changes)throw Error()
- }
+ }else if(Object.keys(x).length&&(!Number.isSafeInteger(x.done)||Object.keys(x).length!==1))throw Error()
  `).replace('tasks.db','records.db')
  return files
 }

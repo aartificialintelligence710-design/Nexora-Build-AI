@@ -21,7 +21,7 @@ const root='http://127.0.0.1:3896'
  let browser
  try{
  await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('Studio failed to start')})])
- browser=await chromium.launch({channel:'chrome',headless:true})
+ browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL==='msedge'?'msedge':'chrome',headless:true})
  const page=await browser.newPage({viewport:{width:1366,height:900}})
  page.setDefaultTimeout(10000)
  const errors=[]
@@ -37,6 +37,7 @@ const root='http://127.0.0.1:3896'
  await fit()
  await page.keyboard.press('Tab')
  assert.equal(await page.evaluate(()=>document.activeElement.className),'skip')
+ await page.keyboard.press('Tab')
  if(process.env.NEXORA_CAPTURE){fs.mkdirSync('private',{recursive:true});await page.screenshot({path:'private/studio.png'})}
  await page.click('[href="#login"]')
  await page.fill('[name=email]','operator@example.invalid')
@@ -76,7 +77,7 @@ const root='http://127.0.0.1:3896'
  await fit()
  await page.click('#theme')
  assert.ok(await page.locator('html.dark').count())
- console.log('PASS',browser.version(),'four widths, skip link, template deep link, prompt edit, signed Passport, vault save/delete, tickets, admin, maintenance and dark mode')
+ console.log('PASS',browser.version(),'four widths, skip link, login, prompt edit, signed Passport, vault save/delete, tickets, admin, maintenance and dark mode')
  web.listen(0,'127.0.0.1')
  await once(web,'listening')
  await page.goto('http://127.0.0.1:'+web.address().port)

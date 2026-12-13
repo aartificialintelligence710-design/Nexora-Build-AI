@@ -11,7 +11,7 @@ function choose(data){
 }
 const $=s=>document.querySelector(s),main=$('main'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let home,p,tab='Preview',busy=false,timer
-const msg=s=>{clearTimeout(timer);$('#status').textContent=s;timer=setTimeout(()=>$('#status').textContent='',5000)}
+ const msg=s=>{clearTimeout(timer);$('#status').textContent=s;if(s!=='Working…')timer=setTimeout(()=>$('#status').textContent='',6500)}
 const go=x=>location.hash==='#'+x?run(route):location.hash=x
 const btn=(id,title,c='')=>`<button class="${c}" data-do="${id}">${title}</button>`
 const links=o=>Object.entries(o).map(([k,v])=>`<a class="${location.hash==='#'+k?'active':''}" href="#${k}">${v}</a>`).join('')
@@ -115,7 +115,7 @@ function studio(){
  const select=()=>$('#code').value=p.files[$('#file').value]
  $('#file').onchange=select;select()
  }
- if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2><p>Automated checks and file inventory for this version. Container checks depend on local setup. Scheduled monitoring is off.</p>'+(r.activity||[]).map(([role,note])=>'<div class="row between line"><b>'+esc(role)+'</b>'+esc(note)+'</div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
+ if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2><p>Automated checks and file inventory for this version. Container checks depend on local setup. </p><h3>Local integrity checks</h3><p>Once an hour while this studio is open, check the latest signed snapshot for changes. No live site checks or external notifications.</p>'+(p.watch?'<p>'+esc(p.watch.checked?'v'+p.watch.version+' · '+p.watch.result+' · '+new Date(p.watch.checked).toLocaleString():'Enabled · awaiting first check')+'</p>':'')+btn('watch',p.watch?'Disable checks':'Enable hourly integrity checks')+(r.activity||[]).map(([role,note])=>'<div class="row between line"><b>'+esc(role)+'</b>'+esc(note)+'</div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
  if(tab==='Passport'){
  panel.innerHTML=`<h2>Nexora Security Passport</h2><p>${p.id} · v${p.v} · ${esc(p.integrity)}<br>${esc(r.verifiedAt)} · ${esc(r.tool)}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${esc(r.limitations)}</p>${btn('review','Recheck')} ${btn('json','Save JSON')} ${btn('print','Print / PDF')} ${btn('prompt','Repair instructions')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${esc(f.severity)} · ${esc(f.title)}<br>${esc(f.impact||'')} ${esc(f.fix)} ${esc(f.status)}</p>`).join('')}<h3>Dependencies</h3><p>${(r.dependencies||[]).map(d=>esc(d.name)+' '+esc(d.range)).join(', ')||'No npm declarations recorded.'} Advisory coverage is incomplete.</p><h3>Evidence</h3>${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
  }
@@ -184,6 +184,7 @@ main.onclick=e=>{
  if(a==='plan'){await api(a,{plan:$('#plan').value});return route()}
  if(a==='erase'||a==='logout'){if(a==='erase'&&!confirm('Permanently delete this account and its projects?'))return;await api(a,{confirm:home.user.email});return go('home')}
  const b={id:p.id,v:p.v}
+ if(a==='watch'){p.watch=(await api(a,{id:p.id,enabled:!p.watch})).watch;return studio()}
  if(a==='export')return download(await api(a,b),'nexora-v'+p.v+'.zip')
  if(a==='delete'){if(confirm('Delete all versions?')){await api(a,b);go('home')}return}
  if(a==='save')b.files={...p.files,[$('#file').value]:$('#code').value}

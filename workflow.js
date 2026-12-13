@@ -87,7 +87,7 @@ const stages=[
  ['Change monitor',c=>{
  const prev=c.previous
  c.report.change=prev?{previous:prev.sha256,sourceChanged:prev.sha256!==c.report.sha256,flagDelta:c.report.findings.length-prev.findings.length}:null
- return (prev?(c.report.change.sourceChanged?'Source changed':'Source unchanged'):'First snapshot')+' / scheduled monitoring off'
+ return (prev?(c.report.change.sourceChanged?'Source changed':'Source unchanged'):'First snapshot')+' / see Activity for integrity schedule'
  }]
 ]
 export async function workflow(input){
