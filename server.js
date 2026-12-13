@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
-import {build,repair,inspect,hash} from './engine.js'
+import {pipeline} from './pipeline.js'
+import {build,hash} from './engine.js'
 import {generate} from './provider.js'
 import {zip} from './zip.js'
 const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
@@ -17,7 +18,8 @@ const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/j
 let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
- for(const [f,s] of Object.entries(files))if(!/^[a-z0-9_-][a-z0-9_.-]{0,70}\.(html|css|js|cjs|json|webmanifest|svg|txt|md|ts|py|sql)$/i.test(f)||f.includes('..')||typeof s!=='string'||s.includes('\0'))fail('Unsupported filename or content')
+ if(new Set(Object.keys(files).map(f=>f.toLowerCase())).size!==Object.keys(files).length)fail('Duplicate file names')
+ for(const [f,s] of Object.entries(files))if(!/^[a-z0-9_-][a-z0-9_.-]{0,70}\.(html|css|js|cjs|json|webmanifest|svg|txt|md|ts|py|sql)$/i.test(f)||/^(con|nul|prn|aux|com[1-9]|lpt[1-9])\./i.test(f)||f.includes('..')||typeof s!=='string'||s.includes('\0'))fail('Unsupported filename or content')
 }
 function snapshot(p,version){
  const x=one('SELECT * FROM versions WHERE project=? AND v=?',p.id,version)
@@ -76,6 +78,7 @@ http.createServer(async(q,r)=>{
  let p=fresh?{id:randomUUID(),name:str(b.name,70),kind:b.kind}:one('SELECT id,name,kind FROM projects WHERE id=? AND owner=?',str(b.id,40),uid)
  if(!p)fail('Unavailable',404)
  const latest=fresh?0:one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v
+ if(a==='deploy')fail('Production disabled. Required evidence and authorization incomplete.',403)
  if(a==='delete'){run('DELETE FROM projects WHERE id=?',p.id);return send({})}
  if(a==='open')return send(snapshot(p,b.v||latest))
  if(a==='export'){
@@ -98,11 +101,17 @@ http.createServer(async(q,r)=>{
  }
  }else if(a==='save'){files=b.files;brief='Source edit'}
  else if(a==='restore'){files=snapshot(p,b.from).files;brief='Restored v'+b.from}
- else if(a==='repair'){const old=snapshot(p,latest).files;files=repair(old);brief='Added mobile viewport';if(JSON.stringify(old)===JSON.stringify(files))fail('No automatic viewport fix available')}
+ else if(a==='repair'||a==='review'){files=snapshot(p,latest).files;brief=a==='repair'?'Baseline hardening and retest':'New review'}
  else fail()
  validate(files)
  if(fresh&&list().length>=plans[user.plan])fail('Project limit reached')
- const report={project:p.id,version:latest+1,...inspect(files,p.kind)}
+ const result=await pipeline(files,p.kind,a==='repair'||((fresh||a==='rebuild')&&p.kind!=='Import'))
+ files=result.files
+ validate(files)
+ if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
+ if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
+ if(fresh&&list().length>=plans[one('SELECT plan FROM users WHERE id=?',uid).plan])fail('Project limit reached')
+ const report={project:p.id,version:latest+1,...result.report}
  db.exec('BEGIN')
  try{
  if(fresh)run('INSERT INTO projects VALUES(?,?,?,?)',p.id,uid,p.name,p.kind)

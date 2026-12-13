@@ -56,25 +56,26 @@ async function route(){
 }
 function studio(){
  const r=p.report
- main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
+ main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Activity','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
  const panel=$('#panel')
  if(tab==='Preview'){
  panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div><br><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
  const frame=$('iframe')
  if(p.kind==='Import'){panel.textContent='Imported files stay inert. Open Code or Passport to review them.';return}
  const html=p.files['index.html']||''
- if(/<meta[^>]*http-equiv|<iframe|<object|<embed|<base/i.test(html)){panel.textContent='Preview disabled for embedded or redirect content.';return}
- frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(p.files['style.css']||'').replace(/<\/style/gi,'')}</style>`+html.replace(/<link[^>]*>/gi,'').replace(/<a\b[^>]*>/gi,'<span>').replaceAll('</a>','</span>')
+ if(/<meta[^>]*http-equiv\s*=\s*["']?refresh|<iframe|<object|<embed|<base/i.test(html)){panel.textContent='Preview disabled for embedded or redirect content.';return}
+ frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(p.files['style.css']||'').replace(/<\/style/gi,'')}</style>`+html.replace(/<meta[^>]*http-equiv=["']Content-Security-Policy[^>]*>/gi,'').replace(/<link[^>]*>/gi,'').replace(/<a\b[^>]*>/gi,'<span>').replaceAll('</a>','</span>')
  }
  if(tab==='Code'){
- panel.innerHTML=`<div class="row"><select aria-label="File" id="file">${Object.keys(p.files).map(f=>`<option>${esc(f)}</option>`).join('')}</select>${btn('save','Save & check','primary')}${btn('repair','Repair missing viewport')}</div><small>Save each file before switching. Unsaved changes are discarded.</small><textarea id="code" aria-label="Source code" spellcheck="false"></textarea>`
+ panel.innerHTML=`<div class="row"><select aria-label="File" id="file">${Object.keys(p.files).map(f=>`<option>${esc(f)}</option>`).join('')}</select>${btn('save','Save & check','primary')}${btn('repair','Harden HTML & retest')}</div><small>Save each file before switching. Unsaved changes are discarded.</small><textarea id="code" aria-label="Source code" spellcheck="false"></textarea>`
  const select=()=>$('#code').value=p.files[$('#file').value]
  $('#file').onchange=select;select()
  }
+ if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2><p>Automated checks and file inventory for this version. Runtime tests and monitoring are unavailable.</p>'+(r.activity||[]).map(([role,note])=>'<div class="row between line"><b>'+esc(role)+'</b>'+esc(note)+'</div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
  if(tab==='Passport'){
- panel.innerHTML=`<h2>Nexora Security Passport</h2><p>${p.id} · v${p.v}<br>${r.verifiedAt} · ${r.tool}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${r.limitations}</p>${btn('json','Save JSON')} ${btn('print','Print / PDF')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${f.severity} · ${f.title}<br>${f.fix} ${f.status}</p>`).join('')}${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
+ panel.innerHTML=`<h2>Nexora Security Passport</h2><p>${p.id} · v${p.v}<br>${r.verifiedAt} · ${r.tool}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${r.limitations}</p>${btn('review','Recheck')} ${btn('json','Save JSON')} ${btn('print','Print / PDF')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${f.severity} · ${f.title}<br>${f.fix} ${f.status}</p>`).join('')}${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
  }
- if(tab==='Versions')panel.innerHTML=`${p.kind==='Import'?'':`<h3>Regenerate from template</h3><p>Replaces edited files in a new snapshot. Previous versions remain available.</p><textarea id="brief" aria-label="New brief">${esc(p.history.at(-1).brief)}</textarea>${btn('rebuild','Generate version')}`}<h3 class="line">History</h3>${p.history.map(x=>`<div class="line">v${x.v} · ${esc(x.brief)} ${x.v!==p.v?btn('restore:'+x.v,'Restore'):''}</div>`).join('')}<br>${btn('delete','Delete project','warn')}`
+ if(tab==='Versions')panel.innerHTML=`${p.kind==='Import'?'':`<h3>Regenerate from template</h3><p>Replaces edited files in a new snapshot. Previous versions remain available.</p><textarea id="brief" aria-label="New brief">${esc(p.history.at(-1).brief)}</textarea>${(home.model?'<label><input id="useModel" type="checkbox"> Send new brief to local Ollama</label>':'')+btn('rebuild','Generate version')}`}<h3 class="line">History</h3>${p.history.map(x=>`<div class="line">v${x.v} · ${esc(x.brief)} ${x.v!==p.v?btn('restore:'+x.v,'Restore'):''}</div>`).join('')}<br>${btn('delete','Delete project','warn')}`
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 main.onsubmit=e=>{
@@ -108,7 +109,7 @@ main.onclick=e=>{
  if(a==='delete'){if(confirm('Delete all versions?')){await api(a,b);go('home')}return}
  if(a==='save')b.files={...p.files,[$('#file').value]:$('#code').value}
  if(a==='restore')b.from=Number(arg)
- if(a==='rebuild')b.brief=$('#brief').value
+ if(a==='rebuild'){b.brief=$('#brief').value;b.ai=!!$('#useModel')?.checked}
  p=await api(a,b);tab='Passport';studio()
  })
 }

@@ -86,7 +86,7 @@ export function inspect(files,kind){
  for(const name of ['Dependency audit','Isolated browser QA','Production configuration','Independent security review'])tests.push({name,status:'Incomplete'})
  return {sha256:hash(JSON.stringify(files)),verifiedAt:new Date().toISOString(),tool:'Guard text rules 0.1 / Node '+process.version,findings,tests,gate:gate(tests,findings),limitations:'Static checks only. No certification. Invalid after source, runtime or configuration changes.'}
 }
-export function gate(t,f){return !t.length||t.some(x=>x.status!=='Passed')||f.some(x=>['Critical','High'].includes(x.severity))?'Blocked':'Eligible for review'}
+export function gate(t,f){return !['Build','Authentication','Authorization','Tenant isolation','Dependency audit','Isolated browser QA','Independent security review','Production configuration','Runtime containment','Deployment authorization'].every(n=>t.some(x=>x.name===n&&x.status==='Passed'))||t.some(x=>x.status!=='Passed')||f.some(x=>['Critical','High'].includes(x.severity))?'Blocked':'Eligible for review'}
 export function repair(files){
  const out={...files}
  if(out['index.html']&&!/name=["']viewport/.test(out['index.html']))out['index.html']=out['index.html'].replace(/<head>/i,'<head><meta name="viewport" content="width=device-width,initial-scale=1">')
