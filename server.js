@@ -64,6 +64,24 @@ http.createServer(async(q,r)=>{
  const maintenance=one("SELECT value FROM settings WHERE name='maintenance'")?.value==='on'
  const token=hash(q.headers.cookie?.match(/(?:^|; )sid=([a-f0-9]{64})/)?.[1]||'')
  run('DELETE FROM sessions WHERE expires<=?',Date.now())
+ if(a==='recover'){
+ if(++auth>12)fail('Try again in a minute',429)
+ const email=str(b.email,160).toLowerCase(),code=str(b.code,64)
+ if(typeof b.password!=='string'||b.password.length<12||b.password.length>128)fail('Choose a 12–128 character password')
+ const salt=randomBytes(16).toString('hex')
+ const digest=(await promisify(scrypt)(b.password,salt,64)).toString('hex')
+ db.exec('BEGIN IMMEDIATE')
+ try{
+ const row=one('SELECT owner FROM recovery JOIN users ON owner=users.id WHERE email=? AND recovery.digest=? AND expires>?',email,hash(code),Date.now())
+ if(!row)fail('Invalid or expired recovery code',401)
+ run('DELETE FROM recovery WHERE owner=?',row.owner)
+ run('DELETE FROM sessions WHERE owner=?',row.owner)
+ run('UPDATE users SET salt=?,digest=? WHERE id=?',salt,digest,row.owner)
+ event(row.owner,'recovered account')
+ db.exec('COMMIT')
+ }catch(e){db.exec('ROLLBACK');throw e}
+ return send({})
+ }
  if(['login','register'].includes(a)){
  if(++auth>12)fail('Try again in a minute',429)
  const email=str(b.email,160).toLowerCase()
@@ -116,6 +134,16 @@ http.createServer(async(q,r)=>{
  return send({})
  }
  const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
+ if(a==='issueCode'){
+ if(++auth>12)fail('Try again in a minute',429)
+ const old=one('SELECT salt,digest FROM users WHERE id=?',uid)
+ if(typeof b.current!=='string'||b.current.length>128||!timingSafeEqual(await promisify(scrypt)(b.current,old.salt,64),Buffer.from(old.digest,'hex')))fail('Incorrect password',401)
+ if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Sign in again',401)
+ const code=randomBytes(24).toString('base64url')
+ run('INSERT OR REPLACE INTO recovery VALUES(?,?,?)',uid,hash(code),Date.now()+90*86400000)
+ event(uid,'issued recovery code')
+ return send({code})
+ }
  if(a==='password'){
  if(++auth>12)fail('Try again in a minute',429)
  if(typeof b.current!=='string'||b.current.length>128||typeof b.next!=='string'||b.next.length<12||b.next.length>128||b.current===b.next)fail('Choose a different 12–128 character password')
@@ -127,6 +155,7 @@ http.createServer(async(q,r)=>{
  db.exec('BEGIN')
  try{
  run('UPDATE users SET salt=?,digest=? WHERE id=?',salt,digest,uid)
+ run('DELETE FROM recovery WHERE owner=?',uid)
  run('DELETE FROM sessions WHERE owner=?',uid)
  event(uid,'password changed')
  db.exec('COMMIT')

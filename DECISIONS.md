@@ -1,1 +1,3 @@
+0.3 Preserve founder files and use additive tables. Sign reports with an installation-specific Ed25519 key. Encrypt opt-in cloud profiles with separate AES-256-GCM key custody. Use fixed hosts and explicit per-request consent. No automatic fallback to paid services. Monthly request limits are separate from provider spending caps. Keep production disabled independently of report content.
+
 Node 24 built-ins and SQLite minimize installation and memory needs. No runtime package downloads. Fixed templates rather than executing generated code. Ollama supplies optional copy only. Isolated commercial infrastructure unavailable. No external scans, public deployment or payments. Production gate stays blocked. No competitors' assets used.

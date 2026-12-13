@@ -30,7 +30,17 @@ $('#cancel').onclick=()=>controller?.abort()
 const theme=()=>document.documentElement.classList.toggle('dark',localStorage.theme==='dark')
 theme()
 $('#theme').onclick=()=>{localStorage.theme=localStorage.theme==='dark'?'light':'dark';theme()}
-const templates={Website:'A neighborhood coffee shop with weekend brunch and fresh pastries.',Records:'Build a stock inventory with product, quantity and price.',Tasks:'Keep track of daily orders and mark completed work.',PWA:'A mobile guide to our green community garden.'}
+const templates={Website:'A neighborhood coffee shop with weekend brunch and fresh pastries.',Records:'Track stock with a searchable inventory, quantity and price.',Tasks:'Keep track of daily orders and mark completed work.',PWA:'A mobile guide to our green community garden.'}
+const art=`<svg class="stack" aria-hidden="true" viewBox="0 0 470 370" fill="none">
+ <defs><linearGradient id="plate" x2="0.8" y2="1"><stop stop-color="#b4fff0"/><stop offset="1" stop-color="#51d6c5"/></linearGradient><linearGradient id="rim" x2="1" y2="0"><stop stop-color="#9678ff"/><stop offset=".5" stop-color="#644bda"/><stop offset="1" stop-color="#b9aeff"/></linearGradient>
+ <path id="tier" d="M52 110Q36 101 52 92L220 9Q236 1 252 9L419 92Q435 101 419 110L252 195Q236 203 220 195Z"/></defs>
+ <g stroke="#bdc7ff" stroke-width="1" opacity=".52" stroke-dasharray="5 6"><path d="M48 99V263M425 99V263M235 10V359M13 245L460 22M12 22L462 247"/></g>
+ <use href="#tier" y="159" fill="#382784" stroke="#9c91fa"/><use href="#tier" y="145" fill="url(#rim)"/>
+ <use href="#tier" y="96" fill="#170e50" stroke="#a79dff"/><use href="#tier" y="83" fill="#5d54d3" stroke="#c1c1ff"/>
+ <use href="#tier" y="32" fill="#219da5" stroke="#91fae7"/><use href="#tier" y="20" fill="url(#plate)" stroke="#dbfffa" stroke-width="2"/>
+ <g transform="matrix(.95 .48 -.95 .48 231 45)" fill="#112447"><path d="M27 127V27H49L107 94V27H130V127H107L50 60V127Z"/></g>
+ <path d="M44 38V68M29 53H59M405 280V312M389 296H421" stroke="#c7c7ff" stroke-width="2"/><circle cx="420" cy="45" r="6" fill="#8cefe3"/>
+ </svg>`
 const docs={
  Features:'Choose a website, offline-capable web page or single-user task or record tracker. Edit files and export a versioned ZIP.',
  'How it works':'Register locally, select a template and write a brief. Inspect the generated files, review the Passport and download a ZIP. Every save creates a snapshot.',
@@ -39,40 +49,53 @@ const docs={
  About:'Nexora is a local development studio for founders who want to see both project files and the checks performed on them.',
  'Contact & help':'Sign in and use Account to leave a message for the local operator. Never include passwords. Email recovery is unavailable.',
  'Security & trust':'Guard reads text patterns. It can miss problems and flag safe code. Scripts are disabled in preview. Report incidents to the local operator privately.',
- 'Privacy · draft':'Accounts, messages, files and snapshots stay in a local database. Optional Ollama receives the brief. Account deletion removes active records. Backups are separate. Legal review pending.',
+ 'Privacy · draft':'Accounts, messages, files and snapshots stay in a local database. If selected, an AI provider receives your brief. Cloud processing may incur charges. Encrypted keys live in the local database. Account deletion removes active records. Backups are separate. Legal review pending.',
  'Terms · draft':'Use only authorized files. Review exports before running them. No security guarantee. Local testing only. Legal review pending.'
 }
 async function route(){
  const [page='home',id]=location.hash.slice(1).split('/')
+ document.title=(page?page.slice(0,40)+' · ':'')+'Nexora Build AI'
+ window.scrollTo(0,0)
  try{home=await api('home')}catch(e){if(e.message!=='Sign in first')throw e;home=null}
  $('#nav').innerHTML=links(home?{home:'Projects',new:'Builder',guard:'Guard',help:'Guide',account:'Account',...(home.admin?{admin:'Admin'}:{})}:{home:'Overview',help:'Guide & pricing',login:'Sign in',register:'Get started'})
- if(page==='help'){main.innerHTML='<h1>Studio guide</h1><div class="grid">'+Object.entries(docs).map(([k,v])=>`<article><h3>${k}</h3><p>${v}</p></article>`).join('')+'</div>';return}
+ if(page==='help'){
+ const sections=Object.entries(docs)
+ const selected=sections.find((_,i)=>id===String(i))
+ main.innerHTML='<h1>Studio guide</h1>'+(selected?`<article><h2>${selected[0]}</h2><p>${selected[1]}</p><a href="#help">← All topics</a></article>`:'')+'<div class="grid">'+sections.map(([k,v],i)=>`<a class="card" href="#help/${i}"><h3>${k} ↗</h3><p>${v}</p></a>`).join('')+'</div>';return}
  if(!home){
+ if(page==='recover'){
+ main.innerHTML=`<article class="auth"><h2>Recover your account</h2><p>Use the single-use code you saved in Account. This signs out all sessions. Email reset is unavailable.</p><form id="recover"><label>Email<input name="email" required type="email" autocomplete="username"></label><label>Recovery code<input name="code" type="password" required autocomplete="off" maxlength="64"></label><label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><button class="primary">Reset password</button></form></article>`;return}
  if(page==='register'||page==='login'){
  const reg=page==='register'
- main.innerHTML=`<article class="auth"><h2>${reg?'Create local account':'Welcome back'}</h2><p>Use a unique password. Email recovery is unavailable on this computer.</p><form id="${page}"><label>Email<input name="email" type="email" required></label><label>Password · minimum 12 characters<input name="password" type="password" minlength="12" required></label><button class="primary">${reg?'Create account':'Sign in'}</button></form><br>${links(reg?{login:'Already registered? Sign in'}:{register:'Create an account'})}</article>`;return
+ main.innerHTML=`<article class="auth"><h2>${reg?'Create local account':'Welcome back'}</h2><p>Use a unique password. Save a recovery code in Account after signing in.</p><form id="${page}"><label>Email<input name="email" type="email" required></label><label>Password · minimum 12 characters<input name="password" type="password" minlength="12" required></label><button class="primary">${reg?'Create account':'Sign in'}</button></form><br>${links(reg?{login:'Already registered? Sign in'}:{register:'Create an account'})}<p><a href="#recover">Use a recovery code</a></p></article>`;return
  }
- main.innerHTML=`<section class="hero"><p>NEXORA BUILD AI</p><h1>Build Anything.<br>Secure Everything.</h1><p>Turn a brief into a working web project. Review the source and see exactly what still needs testing.</p><br><a class="btn" href="#register">Start building →</a></section><div class="grid">${Object.entries(templates).map(([k,v])=>`<article><h3>${k}</h3><p>${v}</p></article>`).join('')}</div>`;return
+ main.innerHTML=`<section class="hero cover"><div><span class="eyebrow">NEXORA &nbsp; / &nbsp; LOCAL STUDIO</span><h1>Build Anything.<br><em>Secure Everything.</em></h1><p>Describe your idea. Create a working web project, inspect the source and see which checks still need attention.</p><div class="row"><a class="btn" href="#register">Start building &nbsp; ↗</a><a href="#help/1">How it works →</a></div></div>${art}</section><div class="row between section"><h2>Choose a starting point</h2><a href="#help">Explore the guide ↗</a></div><div class="grid starters">${Object.entries(templates).map(([k,v],i)=>`<a class="card" href="#register/${k}"><span class="chip">0${i+1}</span><h3>${k} ↗</h3><p>${v}</p></a>`).join('')}</div>`;return
  }
  if(page==='admin'&&home.admin){main.innerHTML=operations(home,await api('admin'));return}
  if(page==='account'){
- main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article><article><h3>Plan simulator</h3><p>No payments or invoices. Local test only.</p><select aria-label="Plan" id="plan">${Object.entries(home.plans).map(([k,v])=>`<option ${home.user.plan===k?'selected':''} value="${k}">${k} · ${v} projects</option>`).join('')}</select> ${btn('plan','Apply')}<pre>${home.ledger.map(x=>x.created.slice(0,10)+' '+x.plan).join('\n')}</pre></article><article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
+ main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article><article><h3>Plan simulator</h3><p>No payments or invoices. Local test only.</p><select aria-label="Plan" id="plan">${Object.entries(home.plans).map(([k,v])=>`<option ${home.user.plan===k?'selected':''} value="${k}">${k} · ${v} projects</option>`).join('')}</select> ${btn('plan','Apply')}<pre>${home.ledger.map(x=>x.created.slice(0,10)+' '+x.plan).join('\n')}</pre></article><article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recovery code</h3><p>Save one code offline in case you forget your password. It expires after 90 days. A new code replaces the old one.</p><form id="issueCode"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><button>Issue single-use code</button></form><output id="codeOutput"></output></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
- main.innerHTML=`<article><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
- if(!guard)$('#kind').onchange=e=>$('textarea').value=templates[e.target.value]
+ main.innerHTML=`<article class="composer"><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
+ if(!guard){
+ $('#kind').onchange=e=>$('textarea').value=templates[e.target.value]
+ if(Object.hasOwn(templates,id)){$('#kind').value=id;$('textarea').value=templates[id]}
+ }
  return
  }
  if(page==='project'){p=await api('open',{id});tab=p.kind==='Import'?'Passport':'Preview';return studio()}
- main.innerHTML=`<section class="hero"><p>${home.user.plan} workspace · ${home.projects.length} / ${home.plans[home.user.plan]} projects</p><h1>Start with an idea.</h1><p>Build from a template or check files you already own.</p><br><div class="row"><a class="btn" href="#new">＋ New project</a><a href="#guard">Inspect source ↗</a></div></section><br><h2>My projects</h2><div class="grid">${home.projects.map(x=>`<a class="card" href="#project/${x.id}"><span class="chip">${x.kind} · v${x.v}</span><h3>${esc(x.name)} ↗</h3></a>`).join('')||'<p>Your first saved project will appear here.</p>'}</div>`
+ main.innerHTML=`<section class="hero dashboard"><div><span class="eyebrow">${home.user.plan} workspace · ${home.projects.length} / ${home.plans[home.user.plan]} projects</span><h1>Start with an idea.</h1><p>${home.maintenance?'Maintenance is active. You can open and export existing projects.':'Build from a brief or check files you already own.'}</p><div class="row"><a class="btn" href="#new">＋ New project</a><a href="#guard">Inspect source ↗</a></div></div>${art}</section><div class="row between section"><h2>My projects</h2><input type="search" id="filter" aria-label="Filter projects" placeholder="Find a project"></div><div class="grid">${home.projects.map(x=>`<a class="card" href="#project/${x.id}"><span class="chip">${x.kind} · v${x.v}</span><h3>${esc(x.name)} ↗</h3><small>Open workspace →</small></a>`).join('')||'<p>Your first saved project will appear here.</p>'}</div>`
+}
+main.oninput=e=>{
+ if(e.target.id==='filter')for(const card of main.querySelectorAll('.card'))card.hidden=!card.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
 }
 function studio(){
  const r=p.report
  main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Activity','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
  const panel=$('#panel')
  if(tab==='Preview'){
- panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div><br><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
+ panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div><form id="change" class="row"><input name="instruction" required maxlength="500" aria-label="Change request" placeholder="Try “Make it teal” or “Change headline to Morning Club”"><button>Apply change</button></form><small>Quick edits support headline, title, description, accent color, light and dark mode, or cards and list layouts on sites. Each edit creates a new version.</small><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
  const frame=$('iframe')
  if(p.kind==='Import'){panel.textContent='Imported files stay inert. Open Code or Passport to review them.';return}
  const html=p.files['index.html']||''
@@ -103,6 +126,8 @@ main.onsubmit=e=>{
  e.preventDefault()
  const form=e.target,b=Object.fromEntries(new FormData(form))
  run(async()=>{
+ if(form.id==='change'){p=await api('refine',{id:p.id,v:p.v,brief:b.instruction});return studio()}
+ if(form.id==='issueCode'){form.reset();$('#codeOutput').textContent=(await api('issueCode',b)).code;return}
  if(form.id==='provider'){b.budget=Number(b.budget);form.elements.key.value='';await api('provider',b);return route()}
  if(form.matches('.pricing')){for(const k of ['price','projects','scans'])b[k]=Number(b[k]);await api('pricing',b);return route()}
  if(form.id==='new'){
@@ -119,7 +144,7 @@ main.onsubmit=e=>{
  }
  choose(b)
  const x=await api('new',b);go('project/'+x.id)
- }else{await api(form.id,b);if(form.id==='support'){form.textContent='Ticket saved locally.'}else go(form.id==='password'?'login':'home')}
+ }else{await api(form.id,b);if(form.id==='support'){form.textContent='Ticket saved locally.'}else if(form.id==='register'&&location.hash.includes('/'))go('new/'+location.hash.split('/')[1]);else go(['password','recover'].includes(form.id)?'login':'home')}
  })
 }
 main.onclick=e=>{
@@ -153,5 +178,6 @@ main.onclick=e=>{
  p=await api(a,b);tab='Passport';studio()
  })
 }
-window.onhashchange=()=>run(route)
+$('.skip').onclick=e=>{e.preventDefault();main.tabIndex=-1;main.focus()}
+window.onhashchange=()=>{if(busy){controller?.abort();const next=()=>busy?setTimeout(next,30):run(route);next()}else run(route)}
 run(route)

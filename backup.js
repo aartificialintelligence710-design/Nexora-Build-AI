@@ -13,6 +13,7 @@ if(save){
  copyFileSync(path,live,constants.COPYFILE_EXCL)
  const restored=new DatabaseSync(live)
  restored.exec('DELETE FROM sessions')
+ if(restored.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='recovery'").get())restored.exec('DELETE FROM recovery')
  restored.close()
 }
 db.close()

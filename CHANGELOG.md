@@ -1,2 +1,4 @@
+0.3 development. Disposable fixture checks, second static pass, dependency inventory, nested ZIP ingestion, signed Passports, optional encrypted cloud profiles, usage limits, editable local plans, maintenance controls, support resolution, recovery codes, updated mobile and desktop flows, scoped language edits and offline browser coverage.
+
 0.2 Added Records, structured AI designs, bounded 13-stage workflow, restricted review subprocess, optional Docker fixtures, HTML hardening, digest verification, upload limits, ZIP import, event history, password rotation and browser regressions.
 0.1 Local alpha. Added founder brief and checkpoint workflow, local account studio, project templates, Guard text rules, history, versioned reports, ZIP export, local model adapter, plan simulation, operator summary, backup utility and automated tests.

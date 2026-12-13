@@ -78,6 +78,12 @@ test('studio integration',async t=>{
  await call('login',credentials,401)
  credentials.password=next
  await call('login',credentials)
+ const {code}=await call('issueCode',{current:credentials.password})
+ credentials.password='another-test-password'
+ await call('recover',{...credentials,code})
+ await call('home',{},401)
+ await call('recover',{...credentials,code},401)
+ await call('login',credentials)
  await call('logout');await call('home',{},401)
  await call('register',{...credentials,email:'other@example.org'})
  await call('admin',{},400)
