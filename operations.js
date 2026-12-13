@@ -18,6 +18,17 @@ export function accountTools(h){
  <label>API key<input required name="key" type="password" autocomplete="off" minlength="12" maxlength="512"></label>
  <label>Monthly cloud request limit<input name="budget" type="number" required value="0" min="0" max="100"></label><button>Encrypt and save</button></form>`:'<p>Cloud access is off. The local operator can enable the encrypted key vault using the setup guide.</p>'}</article>`
 }
+export function billingPanel(h,data){
+ const sandbox=data.sandbox
+ return `<article><h3>${sandbox?'Sandbox checkout':'Plan simulator'}</h3>
+ <p>${sandbox?'Test mode only. Use synthetic test details on Stripe. Verify the order here after checkout to start 30 days. No renewals.':'Try different project and review limits locally. No payments.'}</p>
+ <label>Plan<select id="plan">${h.tiers.filter(t=>!sandbox||t.plan!=='Free').map(t=>`<option ${h.user.plan===t.plan?'selected':''} value="${t.plan}">${t.plan} · $${t.price} · ${t.projects} projects</option>`).join('')}</select></label>
+ ${sandbox?'<button data-do="checkout">Start test checkout ↗</button> <button data-do="cancelPlan">End test plan</button>':'<button data-do="plan">Apply</button>'}
+ ${data.orders.map(o=>`<div class="line">${esc(o.plan)} · $${(o.cents/100).toFixed(2)} USD · ${o.expires&&o.expires<Date.now()?'expired':esc(o.state)}
+ ${sandbox&&o.state==='pending'?`<button data-do="redeem:${o.id}">Verify payment</button>`:''}
+ ${o.expires?`<button data-do="invoice:${o.id}">Test receipt</button>`:''}</div>`).join('')}
+ <h3 class="section">Plan history</h3>${h.ledger.map(x=>esc(x.created.slice(0,10))+' · '+esc(x.plan)).join('<br>')||'No changes yet.'}</article>`
+}
 export function operations(h,data){
  const metrics=[['Users',data.users.length],['Projects',data.projects.total],['Snapshots',data.reports.total],['Server memory',data.memory+' MiB'],['Uptime',data.uptime+'s']]
  return `<div class="row between"><h1>Operations</h1><button data-do="maintenance">${h.maintenance?'End maintenance':'Pause user writes'}</button></div>

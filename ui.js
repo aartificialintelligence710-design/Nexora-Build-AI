@@ -1,4 +1,4 @@
-import {modelPicker,accountTools,operations} from './operations.js'
+import {modelPicker,accountTools,operations,billingPanel} from './operations.js'
 let controller
 function choose(data){
  const mode=$('#modelChoice')?.value
@@ -73,7 +73,7 @@ async function route(){
  }
  if(page==='admin'&&home.admin){main.innerHTML=operations(home,await api('admin'));return}
  if(page==='account'){
- main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article><article><h3>Plan simulator</h3><p>No payments or invoices. Local test only.</p><select aria-label="Plan" id="plan">${Object.entries(home.plans).map(([k,v])=>`<option ${home.user.plan===k?'selected':''} value="${k}">${k} · ${v} projects</option>`).join('')}</select> ${btn('plan','Apply')}<pre>${home.ledger.map(x=>x.created.slice(0,10)+' '+x.plan).join('\n')}</pre></article><article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recovery code</h3><p>Save one code offline in case you forget your password. It expires after 90 days. A new code replaces the old one.</p><form id="issueCode"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><button>Issue single-use code</button></form><output id="codeOutput"></output></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
+ main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article>${billingPanel(home,await api('billing'))}<article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recovery code</h3><p>Save one code offline in case you forget your password. It expires after 90 days. A new code replaces the old one.</p><form id="issueCode"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><button>Issue single-use code</button></form><output id="codeOutput"></output></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
@@ -167,6 +167,20 @@ main.onclick=e=>{
  if(a==='forget'||a==='maintenance'||a==='resolve'){
  if(a==='forget'&&!confirm('Remove the encrypted API key from this account?'))return
  await api(a,{enabled:!home.maintenance,ticket:Number(arg)});return route()}
+ if(a==='checkout'){
+ if(!confirm('Open Stripe sandbox? Use test data only.'))return
+ const {url}=await api('checkout',{plan:$('#plan').value})
+ return location.assign(url)
+ }
+ if(a==='cancelPlan'||a==='redeem'){
+ if(a==='cancelPlan'&&!confirm('End sandbox access and cancel pending test orders? Projects are kept.'))return
+ await api(a,{order:arg});return route()
+ }
+ if(a==='invoice'){
+ const order=(await api('billing')).orders.find(x=>x.id===arg&&x.expires)
+ if(!order)throw Error('Receipt unavailable')
+ return download(new Blob(['TEST ONLY · NO MONEY COLLECTED\\nNexora Build AI\\n'+order.plan+' · '+(order.cents/100).toFixed(2)+' USD\\n'+order.id+'\\nScheduled end '+new Date(order.expires).toISOString()]),'test-receipt.txt')
+ }
  if(a==='plan'){await api(a,{plan:$('#plan').value});return route()}
  if(a==='erase'||a==='logout'){if(a==='erase'&&!confirm('Permanently delete this account and its projects?'))return;await api(a,{confirm:home.user.email});return go('home')}
  const b={id:p.id,v:p.v}

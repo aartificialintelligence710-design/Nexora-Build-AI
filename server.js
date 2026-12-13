@@ -1,5 +1,6 @@
 import {unpack} from './archive.js'
 import {refine} from './refine.js'
+import {stripeSandbox,redeem} from './billing.js'
 import {safeFile,uniquePaths} from './paths.js'
 import {enabled,providers,lock,unlock} from './vault.js'
 import {signingKey,publicKey,seal,authentic} from './evidence.js'
@@ -16,6 +17,11 @@ const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
 const db=new DatabaseSync(process.env.DB||'studio.db')
 db.exec(readFileSync('schema.sql','utf8'))
 const key=signingKey(process.env.DB===':memory:'),issuer=publicKey(key)
+const payments=process.env.STRIPE_TEST_SECRET?stripeSandbox(process.env.STRIPE_TEST_SECRET):null
+function currentPlan(uid){
+ if(!payments)return one('SELECT plan FROM users WHERE id=?',uid)?.plan
+ return one("SELECT plan FROM orders WHERE owner=? AND state='verified' AND expires>?",uid,Date.now())?.plan||'Free'
+}
 const one=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
 function event(owner,action){
  run('INSERT INTO events(owner,action) VALUES(?,?)',owner,action)
@@ -104,6 +110,7 @@ http.createServer(async(q,r)=>{
  if(!user)fail('Sign in first',401)
  const uid=user.id,admin=String(uid)===process.env.ADMIN_ID&&!!process.env.ADMIN_ID
  const periodKey=new Date().toISOString().slice(0,7)
+ user.plan=currentPlan(uid)
  const ac=new AbortController()
  r.on('close',()=>ac.abort())
  const profile=one('SELECT provider,model,budget FROM profiles WHERE owner=?',uid)
@@ -134,6 +141,32 @@ http.createServer(async(q,r)=>{
  return send({})
  }
  const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
+ if(a==='billing'){
+ const orders=all("SELECT id,plan,cents,state,expires FROM orders WHERE owner=? ORDER BY rowid DESC LIMIT 50",uid)
+ return send({sandbox:!!payments,orders})
+ }
+ if(a==='cancelPlan'&&payments){
+ run("UPDATE orders SET state='ended' WHERE owner=? AND state IN ('verified','pending')",uid)
+ event(uid,'sandbox plan ended');return send({})
+ }
+ if(payments&&['checkout','redeem'].includes(a)){
+ const live=()=>{if(!one('SELECT token FROM sessions WHERE token=? AND expires>?',token,Date.now()))fail('Sign in again',401)}
+ if(a==='checkout'){
+ const tier=tiers.find(x=>x.plan===b.plan)
+ if(!tier||!tier.price||tier.plan==='Free'||list().length>tier.projects)fail('Check the plan and project limit')
+ const order=await payments.create(tier.plan,tier.price*100,'http://'+host)
+ live()
+ run('INSERT INTO orders(id,owner,plan,cents,reference) VALUES(?,?,?,?,?)',order.id,uid,tier.plan,tier.price*100,order.reference)
+ event(uid,'sandbox checkout');return send({url:order.url})
+ }
+ const order=one("SELECT * FROM orders WHERE owner=? AND id=? AND state='pending'",uid,str(b.order,250))
+ if(!order)fail('Order unavailable',404)
+ await payments.verify(order)
+ live()
+ if(list().length>plans[order.plan])fail('Project limit exceeded')
+ redeem(db,order);event(uid,'verified sandbox checkout')
+ return send({})
+ }
  if(a==='issueCode'){
  if(++auth>12)fail('Try again in a minute',429)
  const old=one('SELECT salt,digest FROM users WHERE id=?',uid)
@@ -185,7 +218,7 @@ http.createServer(async(q,r)=>{
  event(uid,'updated terms / '+b.plan);return send({})
  }
  if(a==='support'){run('INSERT INTO tickets(owner,message) VALUES(?,?)',uid,str(b.message,1200));return send({})}
- if(a==='plan'&&Object.hasOwn(plans,b.plan)&&typeof b.plan==='string'){
+ if(!payments&&a==='plan'&&Object.hasOwn(plans,b.plan)&&typeof b.plan==='string'){
  if(list().length>plans[b.plan])fail('Remove projects before downgrading')
  run('UPDATE users SET plan=? WHERE id=?',b.plan,uid);run('INSERT INTO ledger(owner,plan,created) VALUES(?,?,?)',uid,b.plan,new Date().toISOString());return send({})}
  if(a==='logout'||a==='erase'){
@@ -235,7 +268,7 @@ http.createServer(async(q,r)=>{
  if(!admin&&one("SELECT value FROM settings WHERE name='maintenance'")?.value==='on')fail('Maintenance in progress',503)
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
- if(fresh&&list().length>=plans[one('SELECT plan FROM users WHERE id=?',uid).plan])fail('Project limit reached')
+ if(fresh&&list().length>=plans[currentPlan(uid)])fail('Project limit reached')
  const report=seal({project:p.id,version:latest+1,...result.report},key)
  db.exec('BEGIN')
  try{
