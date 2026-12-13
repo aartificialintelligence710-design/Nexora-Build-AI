@@ -1,5 +1,7 @@
 import {unpack} from './archive.js'
+import {refine} from './refine.js'
 import {safeFile,uniquePaths} from './paths.js'
+import {enabled,providers,lock,unlock} from './vault.js'
 import {signingKey,publicKey,seal,authentic} from './evidence.js'
 import http from 'node:http'
 import {readFileSync} from 'node:fs'
@@ -21,8 +23,12 @@ function event(owner,action){
 }
 const fail=(message='Invalid request',status=400)=>{throw {message,status}}
 const str=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max?s.trim():fail()
-const plans={Free:5,Starter:10,Professional:25,Business:50,Agency:100}
+function billing(){
+ const tiers=all('SELECT * FROM pricing ORDER BY projects')
+ return {tiers,plans:Object.fromEntries(tiers.map(x=>[x.plan,x.projects]))}
+}
 const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/javascript']],['/ui.css',['ui.css','text/css']],['/logo.svg',['logo.svg','image/svg+xml']]])
+pages.set('/operations.js',['operations.js','text/javascript'])
 let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
@@ -54,6 +60,8 @@ http.createServer(async(q,r)=>{
  q.setEncoding('utf8')
  for await(const part of q){raw+=part;if(raw.length>180000)fail('Too large',413)}
  const b=JSON.parse(raw),a=b.action
+ const {plans,tiers}=billing()
+ const maintenance=one("SELECT value FROM settings WHERE name='maintenance'")?.value==='on'
  const token=hash(q.headers.cookie?.match(/(?:^|; )sid=([a-f0-9]{64})/)?.[1]||'')
  run('DELETE FROM sessions WHERE expires<=?',Date.now())
  if(['login','register'].includes(a)){
@@ -63,6 +71,7 @@ http.createServer(async(q,r)=>{
  const u=one('SELECT * FROM users WHERE email=?',email),salt=u?.salt||randomBytes(16).toString('hex')
  const digest=await promisify(scrypt)(b.password,salt,64)
  let id
+ if(a==='register'&&maintenance)fail('Registration paused',503)
  if(a==='register'&&!u)id=run('INSERT INTO users(email,salt,digest) VALUES(?,?,?)',email,salt,digest.toString('hex')).lastInsertRowid
  else if(a==='login'&&u&&timingSafeEqual(digest,Buffer.from(u.digest,'hex')))id=u.id
  else fail('Account or password unavailable',401)
@@ -76,6 +85,36 @@ http.createServer(async(q,r)=>{
  const user=one('SELECT users.id,email,plan,tokens FROM users JOIN sessions ON users.id=sessions.owner WHERE token=?',token)
  if(!user)fail('Sign in first',401)
  const uid=user.id,admin=String(uid)===process.env.ADMIN_ID&&!!process.env.ADMIN_ID
+ const periodKey=new Date().toISOString().slice(0,7)
+ const ac=new AbortController()
+ r.on('close',()=>ac.abort())
+ const profile=one('SELECT provider,model,budget FROM profiles WHERE owner=?',uid)
+ const usage=one('SELECT scans,requests FROM usage WHERE owner=? AND period=?',uid,periodKey)||{scans:0,requests:0}
+ function inference(){
+ if(!b.cloud)return configuration()
+ if(!enabled()||!profile||b.cloud!==profile.provider+'/'+profile.model)fail('Confirm the current provider and model',409)
+ if(usage.requests>=profile.budget)fail('Monthly provider request limit reached',429)
+ const {sealed}=one('SELECT sealed FROM profiles WHERE owner=?',uid)
+ const key=unlock(sealed,JSON.stringify([uid,profile.provider,profile.model]))
+ run('INSERT INTO usage(owner,period,requests) VALUES(?,?,1) ON CONFLICT(owner,period) DO UPDATE SET requests=requests+1',uid,periodKey)
+ event(uid,'provider request / '+profile.provider)
+ return {...profile,key}
+ }
+ if(maintenance&&!admin&&!['home','open','export','logout','erase','password','support','forget','delete'].includes(a))fail('Maintenance in progress. Your projects are read-only.',503)
+ if(a==='provider'){
+ if(!enabled())fail('Operator vault unavailable',503)
+ const {provider,model,budget}=b
+ if(!providers.includes(provider)||typeof model!=='string'||!/^[a-z0-9][a-z0-9._:/-]{0,119}$/i.test(model)||!Number.isInteger(budget)||budget<0||budget>100||typeof b.key!=='string'||!/^[!-~]{12,512}$/.test(b.key)||model.includes(b.key))fail('Check the provider, model, key and request limit')
+ const sealed=lock(b.key,JSON.stringify([uid,provider,model]))
+ run('INSERT OR REPLACE INTO profiles VALUES(?,?,?,?,?)',uid,provider,model,sealed,budget)
+ event(uid,'provider saved / '+provider)
+ return send({})
+ }
+ if(a==='forget'){
+ run('DELETE FROM profiles WHERE owner=?',uid)
+ event(uid,'provider removed')
+ return send({})
+ }
  const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
  if(a==='password'){
  if(++auth>12)fail('Try again in a minute',429)
@@ -96,12 +135,26 @@ http.createServer(async(q,r)=>{
  return send({})
  }
  if(a==='connection'){
- try{const result=await generate('Return headline Connection ready',new AbortController().signal,'Website')
+ const config=inference()
+ try{const result=await generate('Return headline Connection ready',ac.signal,'Website',config)
  run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
- return send({tokens:result.tokens})}catch{fail('Local model unavailable or busy',503)}
+ return send({tokens:result.tokens})}catch(e){if(e.status===429)throw e;fail('Model unavailable or busy',503)}
  }
- if(a==='home')return send({events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=?',uid)})
- if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens FROM users'),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT * FROM tickets')})
+ if(a==='home')return send({maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
+ if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens,coalesce(scans,0) scans,coalesce(requests,0) requests FROM users LEFT JOIN usage ON owner=id AND period=?',periodKey),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT id,owner,message,closed FROM tickets LEFT JOIN resolutions ON ticket=id ORDER BY id DESC LIMIT 100'),memory:Math.round(process.memoryUsage().rss/1048576),uptime:Math.round(process.uptime())})
+ if(admin&&a==='maintenance'&&typeof b.enabled==='boolean'){
+ run("INSERT OR REPLACE INTO settings VALUES('maintenance',?)",b.enabled?'on':'off')
+ event(uid,'maintenance '+(b.enabled?'on':'off'));return send({})
+ }
+ if(admin&&a==='resolve'&&Number.isSafeInteger(b.ticket)){
+ run('INSERT OR IGNORE INTO resolutions VALUES(?,CURRENT_TIMESTAMP)',b.ticket)
+ event(uid,'closed ticket '+b.ticket);return send({})
+ }
+ if(admin&&a==='pricing'&&typeof b.plan==='string'&&Object.hasOwn(plans,b.plan)){
+ if(![b.price,b.projects,b.scans].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=10000)||b.projects<1||b.projects>100||b.scans<1||(b.plan==='Free'&&b.price!==0))fail('Check price and limits')
+ run('UPDATE pricing SET price=?,projects=?,scans=? WHERE plan=?',b.price,b.projects,b.scans,b.plan)
+ event(uid,'updated terms / '+b.plan);return send({})
+ }
  if(a==='support'){run('INSERT INTO tickets(owner,message) VALUES(?,?)',uid,str(b.message,1200));return send({})}
  if(a==='plan'&&Object.hasOwn(plans,b.plan)&&typeof b.plan==='string'){
  if(list().length>plans[b.plan])fail('Remove projects before downgrading')
@@ -131,19 +184,26 @@ http.createServer(async(q,r)=>{
  else files=b.files
  }
 
+ }else if(a==='refine'&&p.kind!=='Import'){
+ brief=str(b.brief,500)
+ files=refine(snapshot(p,latest).files,brief)
  }else if(a==='save'){files=b.files;brief='Source edit'}
  else if(a==='restore'){files=snapshot(p,b.from).files;brief='Restored v'+b.from}
  else if(a==='repair'||a==='review'){files=snapshot(p,latest).files;brief=a==='repair'?'Baseline hardening and retest':'New review'}
  else fail()
  if(fresh&&list().length>=plans[user.plan])fail('Project limit reached')
  const compile=(fresh||a==='rebuild')&&p.kind!=='Import'
- const ac=new AbortController()
- r.on('close',()=>ac.abort())
+ if(!compile)validate(files)
+ if(usage.scans>=tiers.find(x=>x.plan===user.plan).scans)fail('Monthly review limit reached',429)
+ const config=compile&&b.ai===true?inference():null
+ run('INSERT INTO usage(owner,period,scans) VALUES(?,?,1) ON CONFLICT(owner,period) DO UPDATE SET scans=scans+1',uid,periodKey)
  let result
  try{
- result=await workflow({files,kind:p.kind,name:p.name,brief,compile,ai:b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
+ result=await workflow({files,kind:p.kind,name:p.name,brief,compile,config,ai:compile&&b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
  }catch(e){if(e.status)throw e;fail(compile&&b.ai?'Model or build unavailable. Retry without AI.':'Build interrupted',503)}
  files=result.files;tokens=result.tokens
+ if(ac.signal.aborted)return
+ if(!admin&&one("SELECT value FROM settings WHERE name='maintenance'")?.value==='on')fail('Maintenance in progress',503)
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
  if(fresh&&list().length>=plans[one('SELECT plan FROM users WHERE id=?',uid).plan])fail('Project limit reached')

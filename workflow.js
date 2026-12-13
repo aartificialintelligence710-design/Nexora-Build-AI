@@ -9,12 +9,12 @@ import {normalize,schema} from './records.js'
 const stages=[
  ['Product',async c=>{
  if(c.compile&&c.ai){
- const {copy,tokens}=await generate(c.brief,c.signal,c.kind)
+ const {copy,tokens}=await generate(c.brief,c.signal,c.kind,c.config)
  c.copy=normalize(copy);c.tokens=tokens
  }
  c.dynamic=['Tasks','Records'].includes(c.kind)
  c.required=c.kind==='Import'?[]:['index.html','style.css',...(c.dynamic?['start.cjs','app.js']:c.kind==='PWA'?['app.js','sw.js','manifest.webmanifest','icon.svg']:[])]
- return c.kind+' / '+(c.compile?(c.ai?'local model':'template'):'source review')
+ return c.kind+' / '+(c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')
  }],
  ['Architecture',c=>{
  c.runtime=c.dynamic?'Node + SQLite':c.kind==='Import'?'Text only':'Static browser'
