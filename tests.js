@@ -6,7 +6,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {once} from 'node:events'
-import {build,inspect,gate,repair} from './engine.js'
+import {build,inspect,gate,repair,hash} from './engine.js'
 test('clean and synthetic fixtures, repair and gate',()=>{
  const f=build('Garden','green garden','PWA')
  const r=inspect(f,'PWA')
@@ -63,6 +63,9 @@ test('studio integration',async t=>{
  const x=await call('restore',{id,v:3,from:1})
  assert.deepEqual(x.files,files);assert.equal(x.v,4)
  const z=await call('export',{id});assert.equal(z.readUInt32LE(),0x04034b50)
+ assert.equal(hash(z),x.report.export.sha256)
+ assert.equal(x.report.timings.length,13)
+ assert.ok(x.report.tests.some(t=>t.name==='ZIP source round trip'&&t.status==='Passed'))
  const revised=await call('refine',{id,v:4,brief:'Make it teal'})
  assert.equal(revised.v,5)
  assert.equal(revised.files['start.cjs'],files['start.cjs'])

@@ -5,9 +5,26 @@ import {readFileSync,statSync} from 'node:fs'
 let input=''
 process.stdin.setEncoding('utf8')
 for await(const chunk of process.stdin){input+=chunk;if(input.length>180000)throw Error()}
-const {files}=JSON.parse(input)
+const {files,changes=[]}=JSON.parse(input)
 const tests=[],findings=[],dependencies=[]
 const check=(name,status)=>tests.push({name,status})
+// Independently check only claimed changes. A missing or ambiguous tag blocks acceptance.
+if(changes.length){
+ const source=files['index.html'].replace(/<!--[\s\S]*?-->/g,'')
+ const header=source.split(/<\/head\s*>/i,1)[0]
+ const attrs=tag=>Object.fromEntries([...tag.matchAll(/\s([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(m=>[m[1].toLowerCase(),m[2]??m[3]]))
+ const meta=(header.match(/<meta\s+[^>]+>/gi)||[]).map(attrs)
+ const rules={
+ 'Language':!!attrs(header.match(/<html\s+[^>]+>/i)?.[0]||'').lang,
+ 'Viewport':meta.some(t=>t.name==='viewport'&&t.content?.split(',').some(v=>v.trim()==='width=device-width')),
+ 'Referrer policy':meta.some(t=>t.name==='referrer'&&t.content==='no-referrer'),
+ 'Content policy':meta.some(t=>{
+ const tokens=t.content?.split(';').map(v=>v.trim())
+ return t['http-equiv']==='Content-Security-Policy'&&["default-src 'self'","object-src 'none'","base-uri 'none'","form-action 'self'"].every(v=>tokens?.includes(v))
+ })
+ }
+ for(const change of changes)check('Rechecked repair · '+change,rules[change]===true?'Passed':'Failed')
+}
 let manifest=false
 for(const [file,text] of Object.entries(files)){
  const flag=(title,impact,fix,line=1,severity='Medium')=>{

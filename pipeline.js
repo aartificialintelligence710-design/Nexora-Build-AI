@@ -22,24 +22,39 @@ export async function worker(payload,timeout=5000,second=false){
  child.stdin.end(JSON.stringify(payload))
  })}finally{active--}
 }
-export async function pipeline(files,kind,auto,runner=worker){
+export async function pipeline(files,kind,auto,runner=worker,verifyRunner=worker){
  const start=performance.now()
+ const original=files
  let report
  try{
  const result=await runner({files,kind,auto})
+ if(![result.report.attempts,result.report.findings,result.report.tests].every(Array.isArray))throw Error()
  if(result.report.sha256!==hash(JSON.stringify(result.files))||result.report.originalHash!==hash(JSON.stringify(files)))throw Error()
+ if(result.report.sha256!==result.report.originalHash&&(!auto||!result.report.attempts.some(a=>a.accepted&&a.changes?.length&&a.sha256===result.report.sha256)))throw Error()
  files=result.files;report=result.report
  }catch{
  report={sha256:hash(JSON.stringify(files)),verifiedAt:new Date().toISOString(),tool:'Guard unavailable',attempts:[],tests:[{name:'Isolated static review',status:'Incomplete'}],findings:[],limitations:'No worker result. Retry review before using this source.'}
  }
+ const changes=report.attempts.filter(a=>a.accepted).flatMap(a=>a.changes)
  try{
- const extra=await worker({files},5000,true)
+ const extra=await verifyRunner({files,changes},5000,true)
  if(extra.sha256!==report.sha256)throw Error()
+ if(changes.some(change=>!extra.tests.some(t=>t.name==='Rechecked repair · '+change&&t.status==='Passed')))throw Error()
  report.dependencies=extra.dependencies
  if(extra.feed)report.feed=extra.feed
  report.findings.push(...extra.findings)
  report.tests.push(...extra.tests,{name:'Second static pass · digest',status:'Passed'})
- }catch{report.tests.push({name:'Second static pass · digest',status:'Incomplete'})}
+ }catch{
+ if(changes.length){
+ const rejected=report.attempts.map(t=>({...t,accepted:false,reason:'Independent verification unavailable or disagreed'}))
+ const fallback=await pipeline(original,kind,false,worker,verifyRunner)
+ fallback.report.attempts=rejected
+ fallback.report.tests.push({name:'Repair confirmation',status:'Incomplete'})
+ fallback.report.gate='Blocked'
+ return fallback
+ }
+ report.tests.push({name:'Second static pass · digest',status:'Incomplete'})
+ }
  const required=['Build','Authentication','Authorization','Tenant isolation','Dependency audit','Isolated browser QA','Independent security review','Production configuration','Runtime containment','Deployment authorization']
  for(const name of required)if(!report.tests.some(t=>t.name===name))report.tests.push({name,status:'Incomplete'})
  report.gate=gate(report.tests,report.findings)

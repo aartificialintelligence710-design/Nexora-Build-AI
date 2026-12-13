@@ -1,3 +1,5 @@
+Local monitor is opt-in per project, active only while Node runs. It checks integrity, never uptime, TLS or deployment. Startup resolves an already-existing operator account. Source changes and alert history are held in local SQLite. Review physical access and backup controls before use.
+
 # Local-only 0.3 controls and limits
 
 Never expose the studio through a tunnel. Use only a trusted single-operator computer. A local process can read HTTP, local files and environment secrets. Browser loopback cookies are not isolated by port. Do not use real customer data.

@@ -7,11 +7,20 @@ test('automatic repair and independent postconditions',async()=>{
  const {files,report}=await pipeline(build('Local','local','Website'),'Website',true)
  assert.deepEqual(verify(files),[])
  assert.ok(report.attempts[0].changes.includes('Content policy'))
+ assert.ok(report.tests.some(t=>t.name==='Rechecked repair · Content policy'&&t.status==='Passed'))
  assert.equal(report.gate,'Blocked')
  assert.equal(gate([{name:'Build',status:'Passed'}],[]),'Blocked')
  const next=await pipeline(files,'Website',true)
  assert.equal(next.report.sha256,report.sha256)
  assert.equal(next.report.attempts.length,0)
+})
+test('failed independent confirmation rolls back proposed repair',async()=>{
+ const original=build('Workshop','classes','Website')
+ const result=await pipeline(original,'Website',true,worker,async()=>{throw Error('Unavailable')})
+ assert.deepEqual(result.files,original)
+ assert.equal(result.report.attempts[0].accepted,false)
+ assert.ok(result.report.tests.some(t=>t.name==='Repair confirmation'&&t.status==='Incomplete'))
+ assert.equal(result.report.gate,'Blocked')
 })
 test('incomplete worker, interrupted worker and tampered evidence stay blocked',async()=>{
  const files={'a.js':'throw Error("must remain inert")'}

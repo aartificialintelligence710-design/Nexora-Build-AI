@@ -3,6 +3,7 @@ import {readFileSync,statSync} from 'node:fs'
 import {createPublicKey} from 'node:crypto'
 import {authentic} from './evidence.js'
 import {unpack} from './archive.js'
+import {hash} from './engine.js'
 
 const read=(path,max)=>{
  const info=statSync(path)
@@ -14,7 +15,9 @@ try{
  if(!publicFile)throw Error()
  const report=JSON.parse(read(reportFile,1000000))
  const issuer=createPublicKey(read(publicFile,1000)).export({format:'pem',type:'spki'})
- const files=unpack(read(sourceFile,170000),170000)
+ const archive=read(sourceFile,170000)
+ if(report.export&&report.export.sha256!==hash(archive))throw Error()
+ const files=unpack(archive,170000)
  if(!authentic(report,files,issuer,report.project,report.version))throw Error()
  console.log('Verified local signature and source digest for project',report.project,'version',report.version)
  console.log('Recorded deployment gate',report.gate,'at',report.verifiedAt)

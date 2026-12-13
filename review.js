@@ -34,7 +34,10 @@ export function review(files,kind,auto){
  if(next['index.html']===files['index.html'])break
  const after=verify(next),again=inspect(next,kind)
  const changes=before.filter(x=>!after.includes(x))
- const accepted=changes.length>0&&again.findings.length<=initial.findings.length&&!again.tests.some(t=>t.status==='Failed'&&initial.tests.some(old=>old.name===t.name&&old.status==='Passed'))
+ const identity=f=>JSON.stringify([f.file,f.title,f.severity])
+ const known=new Set(initial.findings.map(identity))
+ const noNewIssues=again.findings.every(f=>known.has(identity(f)))
+ const accepted=changes.length>0&&noNewIssues&&again.findings.length<=initial.findings.length&&!again.tests.some(t=>t.status==='Failed'&&initial.tests.some(old=>old.name===t.name&&old.status==='Passed'))
  attempts.push({before,after,changes,accepted,sha256:again.sha256})
  if(!accepted)break
  files=next

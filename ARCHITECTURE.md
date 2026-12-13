@@ -1,3 +1,5 @@
+The local integrity monitor checks one due project per 30-second dispatch. It checks the latest version signature, reports source changes or missing evidence, and reschedules an hour later. Status is stored in watches. No OS service or external notifications. Pipeline checks proposed markup repairs against a separate implementation in verify-worker.js. A mismatch or crash triggers re-review of the original, unmodified input without repair. ZIP round-trip evidence covers encoded bytes and unpacked file contents. Independent reviewer and compiler share this application trust boundary.
+
 # 0.3 architecture
 
 The local HTTP process serves a fixed asset list. ui.js and operations.js handle browser navigation. SQLite schema version 1 is retained for backup compatibility. Startup adds tables using CREATE IF NOT EXISTS. Test databases are disposable.

@@ -1,3 +1,5 @@
+0.3 continued. Verified small-model CPU generation and optional local launcher, added hourly opt-in signature checks, cross-browser tests, multi-file drafts, version comparison, recovery with signed project validation, test checkout and downloadable test receipts, independent confirmation of claimed markup changes, per-stage timings and offline ZIP verification.
+
 0.3 development. Disposable fixture checks, second static pass, dependency inventory, nested ZIP ingestion, signed Passports, optional encrypted cloud profiles, usage limits, editable local plans, maintenance controls, support resolution, recovery codes, updated mobile and desktop flows, scoped language edits and offline browser coverage.
 
 0.2 Added Records, structured AI designs, bounded 13-stage workflow, restricted review subprocess, optional Docker fixtures, HTML hardening, digest verification, upload limits, ZIP import, event history, password rotation and browser regressions.
