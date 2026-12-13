@@ -2,3 +2,6 @@
 .env
 private/
 *.bak
+history.bundle
+node_modules/
+*.gguf

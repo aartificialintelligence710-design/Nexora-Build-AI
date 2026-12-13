@@ -66,7 +66,7 @@ const stages=[
  }],
  ['QA',async c=>{
  if(c.required.length)c.report.tests.push({name:'Required project files',status:c.missing.length?'Failed':'Passed'})
- const status=c.container?await sandbox(c.files,c.kind):'Not applicable'
+ const status=c.container?await sandbox(c.files,c.kind,process.env.QA_IMAGE,{name:c.name,brief:c.brief,copy:c.copy}):'Not applicable'
  c.report.tests.push({name:'Disposable container API fixture',status})
  return 'Container fixture / '+status+(c.missing.length?' / missing '+c.missing.join(', '):'')
  }],

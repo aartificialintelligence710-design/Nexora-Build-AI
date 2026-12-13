@@ -1,4 +1,4 @@
-1. Next action: add a disposable, non-root, network-denied QA worker for trusted generated fixtures with CPU, storage and timeout limits. Test timeout and failure states before integrating. Never run imports on the host.
+1. Verify the Docker worker on a separate disposable machine with a trusted pinned image. Client interruption and protocol tests passed. OS limits, actual removal and daemon failure recovery remain unverified. Never run imports on the host.
 2. Add independent review, dependency advisory integration after licensing review, accessibility and browser coverage, bounded repair beyond viewport, signed evidence and deploy checks. No general remote probing.
 3. Extend flat ZIP ingestion and implement repository ingestion, additional project templates, structured prompt edits, provider adapters and encrypted key management. Complete specialist orchestration and cost controls.
 4. Add verified email, account recovery, hardened admin roles, tamper-resistant audit trail, incident workflow, privacy review, quotas for scans and abuse controls. Implement production migrations and isolation.

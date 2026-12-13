@@ -1,5 +1,8 @@
 import {spawn} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
+import {build} from './engine.js'
+import {patch} from './review.js'
+import {isDeepStrictEqual} from 'node:util'
 // No host mounts. Only generated, fixed-template artifacts qualify.
 export function options(image,name){
  if(!/^node@sha256:[a-f0-9]{64}$/.test(image))throw Error('Pinned image required')
@@ -13,7 +16,7 @@ async function fixture(){
  let raw=''
  process.stdin.setEncoding('utf8')
  for await(const data of process.stdin)raw+=data
- const {files,kind}=JSON.parse(raw)
+ const {files,kind,fields}=JSON.parse(raw)
  assert.ok(['Tasks','Records'].includes(kind))
  for(const name of ['index.html','style.css','app.js','start.cjs'])fs.writeFileSync(name,files[name])
  require('/job/start.cjs')
@@ -28,29 +31,56 @@ async function fixture(){
  const rows=await (await post({title:'Synthetic record'})).json()
  assert.equal(rows[0].title,'Synthetic record')
  assert.deepEqual(await (await post({done:rows[0].id})).json(),[])
- }else assert.equal((await post({values:[]})).status,400)
+ }else{
+ assert.equal((await post({values:[]})).status,400)
+ const values=fields.map(f=>({email:'test@example.invalid',date:'2026-01-01',number:'4',text:'Fixture'})[f.type])
+ const [row]=await (await post({values,editing:null})).json()
+ assert.deepEqual(JSON.parse(row.title),values)
+ const changed=values.map(v=>v==='4'?'8':v==='Fixture'?'Updated':v==='2026-01-01'?'2026-01-02':'next@example.invalid')
+ const updated=await (await post({values:changed,editing:row.id})).json()
+ assert.deepEqual(JSON.parse(updated[0].title),changed)
+ assert.deepEqual(await (await post({done:row.id})).json(),[])
+ }
  fs.writeSync(1,'fixture-ok')
  process.exit(0)
 }
+const socket=process.platform==='win32'?'npipe:////./pipe/docker_engine':'unix:///var/run/docker.sock'
+export function command(args,input='',timeout=5000,launch=spawn){
+ return new Promise((resolve,reject)=>{
+ const child=launch('docker',['--host',socket,...args],{windowsHide:true,stdio:['pipe','pipe','ignore']})
+ let output='',interrupted=false
+ const stop=()=>{interrupted=true;child.kill()}
+ const timer=setTimeout(stop,timeout)
+ child.on('error',()=>{clearTimeout(timer);reject(Error('Docker unavailable'))})
+ child.stdin.on('error',()=>{})
+ child.stdout.on('data',b=>{if(!interrupted){output+=b;if(output.length>1024)stop()}})
+ child.on('close',code=>{
+ clearTimeout(timer)
+ if(interrupted||code===null||[125,126,127].includes(code))return reject(Error('Interrupted'))
+ resolve({code,output})
+ })
+ child.stdin.end(input)
+ })
+}
 let running=false
-export async function sandbox(files,kind,image=process.env.QA_IMAGE){
- if(!image||running)return 'Incomplete'
+export async function sandbox(files,kind,image=process.env.QA_IMAGE,design,run=command){
+ if(!image||running||!design||!['Tasks','Records'].includes(kind))return 'Incomplete'
  const name='nexora-'+randomUUID()
  running=true
  try{
  const args=options(image,name)
- return await new Promise(resolve=>{
- const child=spawn('docker',args,{windowsHide:true,stdio:['pipe','pipe','ignore']})
- let output='',expired=false
- const timer=setTimeout(()=>{
- expired=true;child.kill()
- spawn('docker',['rm','-f',name],{windowsHide:true,stdio:'ignore',timeout:5000}).on('error',()=>{})
- },15000)
- child.on('error',()=>resolve('Incomplete'))
- child.stdin.on('error',()=>{})
- child.stdout.on('data',b=>{output+=b;if(output.length>1000)child.kill()})
- child.on('close',code=>{clearTimeout(timer);resolve(expired||code===null||code===125?'Incomplete':code===0&&output==='fixture-ok'?'Passed':'Failed')})
- child.stdin.end(JSON.stringify({files,kind}))
- })
+ const expected=patch(build(design.name,design.brief,kind,design.copy))
+ if(!isDeepStrictEqual(files,expected))return 'Incomplete'
+ let status='Incomplete'
+ try{
+ const {code,output}=await run(args,JSON.stringify({files:expected,kind,fields:design.copy.fields}),15000)
+ status=code===0&&output==='fixture-ok'?'Passed':'Failed'
+ }catch{}finally{
+ // --rm is normally sufficient. Confirm removal even after an interrupted client.
+ if(status!=='Passed')await run(['rm','-f',name]).catch(()=>{})
+ const result=await run(['ps','-aq','--filter','name=^/'+name+'$'])
+ if(result.code!==0||result.output.trim())status='Incomplete'
+ }
+ return status
  }catch{return 'Incomplete'}finally{running=false}
 }
