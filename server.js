@@ -1,3 +1,4 @@
+import {unpack} from './archive.js'
 import http from 'node:http'
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
@@ -95,7 +96,10 @@ http.createServer(async(q,r)=>{
  if(fresh||a==='rebuild'){
  brief=str(b.brief,1800)
  if(!['Website','PWA','Tasks','Records','Import'].includes(p.kind))fail()
- if(p.kind==='Import')files=b.files
+ if(p.kind==='Import'){
+ if(b.archive){try{files=unpack(Buffer.from(str(b.archive,160000),'base64'))}catch{fail('Invalid or unsupported ZIP. Try individual text files.')}}
+ else files=b.files
+ }
 
  }else if(a==='save'){files=b.files;brief='Source edit'}
  else if(a==='restore'){files=snapshot(p,b.from).files;brief='Restored v'+b.from}

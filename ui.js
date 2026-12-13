@@ -47,11 +47,11 @@ async function route(){
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
- main.innerHTML=`<article><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. No secrets, ZIPs or folders. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${home.model?'<label><input type="checkbox" name="ai"> Send this brief to the configured local model for layout, content and record fields</label>':'<small>AI disconnected · Template mode</small>'}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
+ main.innerHTML=`<article><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one flat ZIP up to 120 KB. No secrets or folders. Only static checks run.</p><input type="file" aria-label="Source files" required multiple id="upload">':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${home.model?'<label><input type="checkbox" name="ai"> Send this brief to the configured local model for layout, content and record fields</label>':'<small>AI disconnected · Template mode</small>'}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
  if(!guard)$('#kind').onchange=e=>$('textarea').value=templates[e.target.value]
  return
  }
- if(page==='project'){p=await api('open',{id});tab='Preview';return studio()}
+ if(page==='project'){p=await api('open',{id});tab=p.kind==='Import'?'Passport':'Preview';return studio()}
  main.innerHTML=`<section class="hero"><p>${home.user.plan} workspace · ${home.projects.length} / ${home.plans[home.user.plan]} projects</p><h1>Start with an idea.</h1><p>Build from a template or check files you already own.</p><br><div class="row"><a class="btn" href="#new">＋ New project</a><a href="#guard">Inspect source ↗</a></div></section><br><h2>My projects</h2><div class="grid">${home.projects.map(x=>`<a class="card" href="#project/${x.id}"><span class="chip">${x.kind} · v${x.v}</span><h3>${esc(x.name)} ↗</h3></a>`).join('')||'<p>Your first saved project will appear here.</p>'}</div>`
 }
 function studio(){
@@ -94,7 +94,13 @@ main.onsubmit=e=>{
  if($('#upload')){
  const files=[...$('#upload').files]
  if(files.length>25||files.reduce((s,f)=>s+f.size,0)>150000||new Set(files.map(f=>f.name)).size!==files.length)throw Error('Check file sizes and duplicate names')
- b.kind='Import';b.brief='Local file review';b.files=Object.fromEntries(await Promise.all(files.map(async f=>[f.name,await f.text()])))
+ b.kind='Import';b.brief='Local file review';if(files.length===1&&/\.zip$/i.test(files[0].name)){
+ if(files[0].size>120000)throw Error('ZIP limit is 120 KB')
+ const bytes=new Uint8Array(await files[0].arrayBuffer())
+ let raw=''
+ for(const byte of bytes)raw+=String.fromCharCode(byte)
+ b.archive=btoa(raw)
+ }else b.files=Object.fromEntries(await Promise.all(files.map(async f=>[f.name,await f.text()])))
  }
  b.ai=!!b.ai
  const x=await api('new',b);go('project/'+x.id)

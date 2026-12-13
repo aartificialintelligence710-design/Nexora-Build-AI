@@ -56,3 +56,16 @@ test('local adapters with synthetic HTTP responses',async()=>{
  await assert.rejects(generate('stock',new AbortController().signal,'Records',config,async()=>Response.json({response:'{}'})))
  }
 })
+
+import {unpack} from './archive.js'
+import {zip} from './zip.js'
+test('ZIP round trip, truncation, duplicate names, path and CRC checks',()=>{
+ const files={'main.js':'// example','about.txt':'Café'}
+ const z=zip(files)
+ assert.deepEqual(unpack(z),files)
+ assert.throws(()=>unpack(z.subarray(0,z.length-1)))
+ assert.throws(()=>unpack(zip({'../test.txt':'sample'})))
+ assert.throws(()=>unpack(zip({'a.js':'','A.js':''})))
+ z[38]^=1
+ assert.throws(()=>unpack(z))
+})
