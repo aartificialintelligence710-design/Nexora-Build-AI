@@ -3,7 +3,15 @@ import assert from 'node:assert/strict'
 import {workflow} from './workflow.js'
 import {planDesk} from './desk-spec.js'
 import {selectProject} from './routing.js'
-import {copyWarnings} from './planning.js'
+import {copyWarnings,writingBrief,groundedHeadline} from './planning.js'
+test('separate unsupported add-ons from the topic without dropping mixed clauses or supported accounts',()=>{
+ const brief='A bakery page with online payments.'
+ assert.equal(writingBrief(brief,'Website'),'A bakery page.')
+ assert.equal(groundedHeadline(brief,'Website','Online Payments','Bakes'),'A bakery page')
+ assert.equal(groundedHeadline(brief,'Website','Fresh bread','Bakes'),'Fresh bread')
+ assert.equal(writingBrief('Workspace with private accounts.','Desk'),'Workspace with private accounts.')
+ assert.equal(writingBrief('Orders with payments and customer notes.','Desk'),'Orders with payments and customer notes.')
+})
 import {normalize} from './records.js'
 test('potentially truncated and mixed-language model copy requests review without changing the content',()=>{
  const text='Beginner Pottery Classes: Learn to Create Your Own Unique W再'

@@ -1,3 +1,11 @@
+# 0.4 release checks · 2026-12-13
+
+Node 24.24.0 completed node --test tests.js *.test.js with 44 passed, zero failed, zero skipped and zero cancelled on the final code. This includes synthetic provider adapters, negative authorization checks, source handling, cancellation, signed evidence, backup recovery, repair rollback, scope and schema regression tests. All user and project data were disposable. Browser and containment runs are separate.
+
+The authorized b13171 runtime and Qwen2.5 0.5B ran on loopback with two CPU threads. The corrected node evaluate-local.js run met recorded criteria on 14/15 synthetic briefs. The bakery case returned an unsupported payment heading. The local file releases/evaluation-1617deb5-4bf3-48e4-8a08-2894cdbdb0f9.json contains all 15 outcomes. After limiting unsupported add-ons in the writing prompt and grounding the heading, node evaluate-local.js 3 6 9 15 met 4/4 criteria. See releases/evaluation-486eaf12-143f-4edd-8637-1f4c49082241.json. Case 15 still flagged possible truncation and language drift. These were separate runs, not one perfect run. The score tests topic keywords, compiler output, declared gaps, types and stage order where applicable. Text quality needs human review. The first invalid evaluation is retained locally for debugging.
+
+The live Chrome model check exercised local inference, progress, controlled text editing, signed results and account history. The generated suggestion remained unsaved until edited and confirmed. The native runtime stopped after the tests. Protocol fixtures cover the hosted providers and local fallback. No live hosted API, real mail delivery, payment, customer deployment or independent external security review took place.
+
 ## Model evaluation development
 41/41 Node tests, the original Chrome smoke test, and both Chrome and Edge studio, Records and Desk checks passed at the concurrent edit checkpoint. Desk tests now include two separate sessions for the same account. Conflicting fields require an explicit choice, updates to other fields can be preserved, and the server is unchanged until save. The first conflict test caught duplicate announcements and was rerun successfully after correction.
 

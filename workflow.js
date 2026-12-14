@@ -9,7 +9,7 @@ import {unpack} from './archive.js'
 import {planDesk} from './desk-spec.js'
 import {frontend,backend as deskBackend,deskChecks,windowsContract,retainedDefinition} from './desk.js'
 import {gzipSync} from 'node:zlib'
-import {requirements,architecture,assess,compareReview,measures,copyWarnings,includeLimits} from './planning.js'
+import {requirements,architecture,assess,compareReview,measures,copyWarnings,includeLimits,writingBrief,groundedHeadline} from './planning.js'
 
 // Constrained, deterministic specialists with one optional inference step.
 // Context is per-request. No source files are passed to the model.
@@ -18,12 +18,15 @@ const stages=[
  if(c.compile)c.plan=requirements(c.brief,c.kind)
  else if(c.previous?.product)c.plan={...c.previous.product,criteria:c.previous.product.criteria.map(t=>t.name)}
  if(c.compile&&c.ai){
- const gaps=c.plan.unsupported
- const request=gaps.length?c.brief+'\nImplementation limits. Omit these unavailable features from all copy: '+gaps.join(', ')+'.':c.brief
+ const request=writingBrief(c.brief,c.kind)
  const {copy,tokens,fallback}=await generate(request,c.signal,c.kind,c.config)
+ const headline=groundedHeadline(c.brief,c.kind,copy.headline,c.name)
+ const corrected=headline!==copy.headline
+ if(corrected)copy.headline=headline
  c.fallback=fallback
  c.copy=normalize(copy);c.design=copy;c.tokens=tokens
  c.copyWarnings=copyWarnings(c.copy,c.brief)
+ if(corrected)c.copyWarnings.push('The model named an unsupported feature. Review the replacement heading and remaining text.')
  }
  c.dynamic=['Tasks','Records'].includes(c.kind)
  c.desk=c.kind==='Desk'

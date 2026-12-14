@@ -23,6 +23,18 @@ export function requirements(brief,kind){
  const audience=/client|agency|freelanc/i.test(brief)?'Client services':/school|student|classroom/i.test(brief)?'Education':/customer|sales|shop|order|inventory/i.test(brief)?'Retail and operations':kind==='Website'||kind==='PWA'?'Visitors':'Local operators'
  return {audience,unsupported,criteria:expectations[kind]||[]}
 }
+// Remove stand-alone, unsupported add-ons from the writing brief. Preserve
+// any mixed clause so requested fields and supported functions cannot be lost.
+export function writingBrief(brief,kind){
+ const optional=/\s+(?:with|including|plus)\s+(?:(?:online|integrated|recurring|secure|automatic|built-in)\s+)?(?:payments?|checkout|shopping cart|subscriptions?|file uploads?|attachments?|team access|shared boards?|native mobile|private accounts?)(?=\s*(?:[.!?]|$))/gi
+ return brief.replace(optional,part=>requirements(part,kind).unsupported.length?'':part)
+}
+export function groundedHeadline(brief,kind,heading,name){
+ if(!requirements(heading,kind).unsupported.length)return heading
+ const main=writingBrief(brief,kind).split(/[.;!?\n]/)[0].trim()
+ if(!main||main.length>70||requirements(main,kind).unsupported.length)return name
+ return main
+}
 // Review signals for small-model text. Do not silently replace names or
 // remove intentional multilingual content.
 export function copyWarnings(copy,brief){
