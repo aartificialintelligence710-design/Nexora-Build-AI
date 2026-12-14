@@ -1,4 +1,14 @@
-# Next development actions · 0.3
+# Next development actions · 0.4
+
+1. On Windows, begin with a disposable integration test for a signed Desk schema change. Preserve old boards in their original folders. Implement an offline, validated mapping preview for adding a field with a default, renaming one without changing its type, and reordering stages with explicit remapping. Refuse a mismatched schema or partial import, require backup and test transaction rollback. Never run an uploaded script. Repeat the synthetic model evaluation after changes to generation. See TEST_RESULTS.md for known language and heading limitations.
+2. On a separate disposable Linux cgroup v2 worker with a trusted preloaded QA_IMAGE digest, run node qa-linux.js. This Windows computer has no such host. Independently validate disk limits, egress refusal, shutdown and crash cleanup. The disposable Windows harness reads back resource limits and enforces a deadline but reports a network timeout. Do not enable arbitrary project execution. Production must remain blocked.
+3. Keep the 13 bounded stages honest about missing evidence. Add isolated service boundaries, idempotent queue recovery, independent runtime verification, accessible browser checks, advisory coverage and scheduled rematching, human review of flagged source and protected deployment approvals. Preserve imports as data. Avoid remote probing.
+4. Integrations require separately authorized test accounts. Live cloud, Ollama fallback, mail relay and Stripe tests are still outstanding. Keep paid fallback off. Add stronger key storage, account MFA, roles, durable audit history, independent privacy review, protected migration and rollback tests.
+5. Complete public pages and localization, billing lifecycle, cancellation and refunds, invoices, lawful deployment configuration and monitored hosting. General-purpose full-stack, native, POS, e-commerce and SaaS support remain open. Require review and explicit permission before external publication or spending.
+
+## Historical 0.3 backlog
+
+The optional challenge, local journal, initial static repairs, basic product selection and private Desk compiler have progressed since this list. See the current items above.
 
 1. Execute node qa-linux.js only on a dedicated disposable Linux cgroup v2 worker with the trusted Node 24 image digest preloaded. The integration suite is implemented. Windows returned Incomplete (exit 2). Verify actual resource limits, startup failures and teardown before enabling any worker in a service.
 2. If no isolated Linux worker is available, continue the independent local work on account verification. Start with disposable integration tests for a single-use, expiring email verification challenge, replay denial and address/tenant binding. Implement a delivery abstraction, require a configured mail transport for live delivery and never send real email without authorization.

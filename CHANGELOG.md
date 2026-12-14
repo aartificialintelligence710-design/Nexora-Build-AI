@@ -1,3 +1,13 @@
+# 0.4 local development · 2026-12-13
+
+- Added Desk, an authenticated local SQLite board with typed records, history, notes, adjacent workflow steps, revision checks and conflict resolution across sessions.
+- Added automatic project selection with an explanation, live build state, cancellation and a bounded owner-scoped journal. Product, architecture, performance and change stages now record scope gaps, acceptance checks, risks, asset measurements and regressions.
+- Added reviewed local AI introduction edits, brief-grounded field constraints, output warnings and opt-in local fallback. Added a 15-case local evaluation tool. No hosted calls or deployment.
+- Updated the builder, draft editor, source preview and generated responsive designs. Preserved the previous four project kinds, versions, signed ZIP verification and opt-in integrity monitor.
+- Split Guard review, proposed repairs and independent verification. Added conservative HTML repairs, repair rollback coverage, navigation checks, policy fingerprints and expiring review windows.
+- Added a Windows AppContainer test supervisor and an optional Windows Desk contract. Network containment remains unverified. No arbitrary source execution.
+- Added optional email verification via a separately configured relay. Delivery remains disabled here. Updated founder, security, architecture and continuation instructions.
+
 Added optional operator authenticator enrollment helper, per-session verification, expiring grants and replay prevention. No real operator secret generated.
 
 Added qa-linux.js and in-container checks of actual kernel controls. Deadline, oversized output and runtime failure are distinguished. Container execution is unverified on this Windows machine.

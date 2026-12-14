@@ -1,3 +1,28 @@
+# Nexora Build AI 0.4 · local development · 2026-12-13
+
+The active master checkout descends from verified 0.3 commit b8ac3e6. The original history.bundle ends at 3fa0c21 and has been checked. Use git log -1 and git status -sb for the exact current head. Never reset to an older bundle. Git archives in releases exclude databases, private keys, local models, native runtimes and founder files. No external publication or paid service occurred. All prior checkpoint notes below are historical.
+
+Current local path includes the Auto selector, Website, PWA, Tasks, Records and Desk compilers, optional Qwen inference and reviewed introduction changes, draft previews, a 13-stage workflow and build journal, controlled first-party tests, repair confirmation and signed expiring review evidence. Start with README.md. The major code additions are desk-*.js, desk.js, design.js, planning.js, routing.js, runs.js, verification.js, freshness.js, windows/Contain.cs and windows/worker.js. Use git diff --stat b8ac3e6..HEAD for the complete changed file list.
+
+### Scope against BRIEF.md
+
+| Sections | Current local scope | Outstanding work |
+| --- | --- | --- |
+| 1–3 | Local studio, brand and five project kinds | General software, native clients, commerce and hosted SaaS |
+| 4–6 | Thirteen bounded software specialists, model-assisted planning, repair verification, deploy refusal | Independently hosted autonomous services, isolated runtime evidence, secure production builds and approval |
+| 7–9 | Inert local Guard, offline exact-version subset, BYOK and real local inference | Wider reviewed coverage and live provider validation |
+| 10–13 | Responsive landing page, guide, accounts, builder, source, activity and versions | Full public pages, localization, broader accessibility and active isolated runtime previews |
+| 14–16 | Signed versioned evidence, policy drift warnings, sandboxed preview and trusted QA jobs | Independent certification, general execution isolation, production hardening and key management |
+| 17–19 | Local operator tools, optional operator TOTP, request and project limits, test checkout adapter | Real subscriptions, invoices, eligible payment accounts, roles and financial operations |
+| 20–22 | Repeated synthetic inference, integration and browser checks | Independent production review, broader environments and load tests |
+| 23–25 | Source, developer and founder instructions, Git commits and recovery checkpoints | External deployment and operations after authorization and verified readiness |
+
+Production stays disabled. No Docker worker, cloud credentials, authorized live mail relay or merchant test account was available. This host has no usage-reset event for automatic continuation. No external schedule was created. Follow RESUME.md and the current TASKS.md entries. See TEST_RESULTS.md for the actual runs and limitations.
+
+The last source change before this documentation checkpoint is bccf40c. The final code passed 44 Node tests, both browser journeys and mobile application checks. The Windows probe remains incomplete. The refreshed 15-brief local evaluation met 14/15 recorded criteria, followed by 4/4 on the affected subset after correction. See TEST_RESULTS.md for evidence and limitations. The next local development action is the first item in TASKS.md.
+
+## Prior checkpoint entries
+
 ## Generation quality checks in progress
 The 15-case synthetic evaluation runs with node evaluate-local.js. It does not execute model code. The initial Records result parser required correction. See TEST_RESULTS.md. The static regression test is generation-cases.test.js.
 
