@@ -29,7 +29,7 @@ const request=async(action,data={})=>{
 }
 let activeJob
 async function api(action,data={}){
- if(!['new','rebuild','save','review','restore','repair','refine'].includes(action))return request(action,data)
+ if(!['new','rebuild','save','review','restore','repair','refine','rewrite'].includes(action))return request(action,data)
  const job=crypto.randomUUID()
  activeJob=job
  const box=document.createElement('aside')
@@ -188,26 +188,33 @@ async function route(){
 main.oninput=e=>{
  if(e.target.id==='filter')for(const card of main.querySelectorAll('.card'))card.hidden=!card.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
 }
+function previewSource(files,kind){
+ if(kind==='Import')return ''
+ const html=files['index.html']||''
+ const blocked=s=>'<!doctype html><p>'+s+'</p>'
+ if(!html)return blocked('Add index.html to preview this draft.')
+ if(html.length+(files['style.css']||'').length>150000)return blocked('Preview exceeds 150 KB.')
+ if(/<meta[^>]*http-equiv\s*=\s*["']?refresh|<iframe|<object|<embed|<base/i.test(html))return blocked('Preview disabled for embedded or redirect content.')
+ const template=document.createElement('template')
+ template.innerHTML=html
+ if(kind==='Desk')for(const node of template.content.querySelectorAll('#auth,#exit'))node.remove()
+ const allowed=new Set('header main small article section div span p b i strong h1 h2 h3 h4 ul ol li form input button label table thead tbody tr th td details summary output footer a em br'.split(' '))
+ for(const node of template.content.querySelectorAll('*')){
+  if(!allowed.has(node.localName)||node.namespaceURI!=='http://www.w3.org/1999/xhtml'){node.remove();continue}
+  for(const attribute of [...node.attributes])if(!['id','class','placeholder','aria-label','type','open'].includes(attribute.name))node.removeAttribute(attribute.name)
+  if(node.localName==='input'||node.localName==='button')node.disabled=true
+ }
+ return `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(files['style.css']||'').replaceAll('<','')}</style>`+template.innerHTML
+}
 function studio(){
  const r=p.report
  main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Activity','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
  const panel=$('#panel')
  if(tab==='Preview'){
- panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div>${blueprint(r.blueprint)}${r.product?.unsupported?.length?'<p class="warn">Outside this build · '+r.product.unsupported.map(esc).join(', ')+'</p>':''}<form id="change" class="row"><input name="instruction" required maxlength="500" aria-label="Change request" placeholder="Try “Make it teal” or “Change headline to Morning Club”"><button>Apply change</button></form><small>Quick edits support headline, title, description, accent color, light and dark mode, or cards and list layouts on sites. Each edit creates a new version.</small><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
+ panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div>${blueprint(r.blueprint)}${r.product?.unsupported?.length?'<p class="warn">Outside this build · '+r.product.unsupported.map(esc).join(', ')+'</p>':''}<form id="change" class="row"><input name="instruction" required maxlength="500" aria-label="Change request" placeholder="Try “Make it teal” or “Change headline to Morning Club”"><button>Apply change</button>${home.model?'<button value="rewrite" class="primary">Rewrite intro with local AI</button>':''}</form>${home.model?'<small>Describe the new subject for AI. Only this request goes to the local model. Review and edit the suggested heading and first paragraph before saving.</small>':''}<small>Quick edits support headline, title, description, accent color, light and dark mode, or cards and list layouts on sites. Each edit creates a new version.</small><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
  const frame=$('iframe')
  if(p.kind==='Import'){panel.textContent='Imported files stay inert. Open Code or Passport to review them.';return}
- const html=p.files['index.html']||''
- if(/<meta[^>]*http-equiv\s*=\s*["']?refresh|<iframe|<object|<embed|<base/i.test(html)){panel.textContent='Preview disabled for embedded or redirect content.';return}
- const template=document.createElement('template')
- template.innerHTML=html
- if(p.kind==='Desk')for(const node of template.content.querySelectorAll('#auth,#exit'))node.remove()
- const allowed=new Set('header main small section div span p b i strong h1 h2 h3 h4 ul ol li form input button label table thead tbody tr th td details summary output footer a em br'.split(' '))
- for(const node of template.content.querySelectorAll('*')){
- if(!allowed.has(node.localName)||node.namespaceURI!=='http://www.w3.org/1999/xhtml'){node.remove();continue}
- for(const attribute of [...node.attributes])if(!['id','class','placeholder','aria-label','type','open'].includes(attribute.name))node.removeAttribute(attribute.name)
- if(node.localName==='input'||node.localName==='button')node.disabled=true
- }
- frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><style>${(p.files['style.css']||'').replaceAll('<','')}</style>`+template.innerHTML
+ frame.srcdoc=previewSource(p.files,p.kind)
  }
  if(tab==='Code'){
  draft??={...p.files}
@@ -215,17 +222,30 @@ function studio(){
  if(!names.includes(activeFile))activeFile=names[0]
  panel.innerHTML=`<div class="row"><select aria-label="File" id="file">${names.map(f=>`<option ${f===activeFile?'selected':''}>${esc(f)}</option>`).join('')}</select>
  ${btn('addFile','New file')}${btn('renameFile','Rename')}${btn('removeFile','Remove','warn')}${btn('save','Save all & check','primary')}${btn('repair','Harden saved HTML & retest')}</div>
- <small>Work on multiple files before saving. Preview, hardening and ZIP use the saved version.</small>
+ <small>Hardening and ZIP use the saved version. ${p.kind==='Import'?'Imported source stays inert.':'Draft preview updates as you type. Scripts and forms are disabled.'}</small>
+ <div class="${p.kind==='Import'?'':'split'}"><section><div class="row between editorBar"><strong id="currentFile"></strong><span id="position"></span></div>
  <textarea id="code" aria-label="Source code" autocomplete="off" spellcheck="false"></textarea>
- <output id="changes"></output>`
- const code=$('#code')
+ <output id="changes" role="status"></output></section>${p.kind==='Import'?'':'<section><div class="editorBar"><strong>Draft preview</strong></div><iframe title="Draft preview" sandbox referrerpolicy="no-referrer"></iframe></section>'}</div>`
+ const code=$('#code'),frame=panel.querySelector('iframe')
+ let refresh
+ const position=()=>{
+  const lines=code.value.slice(0,code.selectionStart).split('\n')
+  $('#position').textContent='Ln '+lines.length+' · Col '+(lines.at(-1).length+1)
+ }
+ code.onselectionchange=position
  const update=()=>{
  const changed=[...new Set([...Object.keys(p.files),...Object.keys(draft)])].filter(name=>draft[name]!==p.files[name])
+ $('#currentFile').textContent=activeFile
+ position()
+ if(frame){
+  clearTimeout(refresh)
+  refresh=setTimeout(()=>{if(frame.isConnected)frame.srcdoc=previewSource(draft,p.kind)},240)
+ }
  $('#changes').textContent=changed.length?'Unsaved · '+changed.join(', '):'No unsaved changes'
  }
  code.value=draft[activeFile];update()
  code.oninput=()=>{draft[activeFile]=code.value;update()}
- $('#file').onchange=()=>{activeFile=$('#file').value;code.value=draft[activeFile];code.focus()}
+ $('#file').onchange=()=>{activeFile=$('#file').value;code.value=draft[activeFile];code.focus();update()}
  }
  if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2>'+assessment(r)+'<p>Automated checks and file inventory for this version. Container checks depend on local setup. </p><h3>Local integrity checks</h3><p>Once an hour while this studio is open, check the latest signed snapshot for changes. No live site checks or external notifications.</p>'+(p.watch?'<p>'+esc(p.watch.checked?'v'+p.watch.version+' · '+p.watch.result+' · '+new Date(p.watch.checked).toLocaleString():'Enabled · awaiting first check')+'</p>':'')+btn('watch',p.watch?'Disable checks':'Enable hourly integrity checks')+(r.activity||[]).map(([role,note],i)=>'<div class="row between line"><b>'+esc(role)+'</b><span>'+esc(note)+'</span><small>'+esc(r.timings?.[i]?.ms??'—')+' ms</small></div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
  if(tab==='Passport'){
@@ -235,10 +255,33 @@ function studio(){
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 main.onsubmit=e=>{
+ const submitter=e.submitter
  e.preventDefault()
  const form=e.target,b=Object.fromEntries(new FormData(form))
  run(async()=>{
- if(form.id==='change'){if(dirty())throw Error('Save your draft in Code first.');draft=undefined;p=await api('refine',{id:p.id,v:p.v,brief:b.instruction});return studio()}
+ if(form.id==='intro'){
+ if(dirty())throw Error('Save your draft in Code first.')
+ p=await api('rewrite',{id:p.id,v:p.v,headline:b.headline,description:b.description})
+ draft=undefined
+ return studio()
+ }
+ if(form.id==='change'){
+ if(dirty())throw Error('Save your draft in Code first.')
+ if(submitter?.value==='rewrite'){
+ const copy=await api('suggestIntro',{id:p.id,v:p.v,brief:b.instruction})
+ $('#intro')?.remove()
+ const review=document.createElement('form')
+ review.id='intro'
+ review.className='blueprint'
+ review.innerHTML='<h3>Review local AI suggestion</h3><p>Check names, claims and details. The saved version is unchanged.</p><label>Heading<input name="headline" required maxlength="90"></label><label>Introduction<textarea name="description" required maxlength="360"></textarea></label><div class="row"><button class="primary">Save introduction</button><button type="button" id="discard">Discard</button></div>'
+ review.elements.headline.value=copy.headline
+ review.elements.description.value=copy.description
+ form.after(review)
+ $('#discard').onclick=()=>review.remove()
+ return
+ }
+ draft=undefined;p=await api('refine',{id:p.id,v:p.v,brief:b.instruction});return studio()
+ }
  if(form.id==='verifyEmail'){form.reset();await api('verifyEmail',b);return route()}
  if(form.id==='unlock'){form.reset();await api('unlock',b);return route()}
  if(form.id==='issueCode'){form.reset();$('#codeOutput').textContent=(await api('issueCode',b)).code;return}

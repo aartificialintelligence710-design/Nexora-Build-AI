@@ -1,3 +1,4 @@
+import {designSheet} from './design.js'
 import {normalize,schema,records} from './records.js'
 import {createHash} from 'node:crypto'
 import {Script} from 'node:vm'
@@ -53,12 +54,14 @@ require('node:http').createServer(async(q,r)=>{
  }catch{r.writeHead(400);r.end()}
 }).listen(4090,'127.0.0.1')`
  }
+ files['style.css']+='\n'+designSheet(brief,kind,accent)+'\n'
  if(pwa){
  files['icon.svg']='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+accent+'"/><circle cx="50" cy="50" r="26" fill="white"/></svg>'
  files['manifest.webmanifest']=JSON.stringify({name,short_name:name.slice(0,12),start_url:'./',display:'standalone',icons:[{src:'icon.svg',sizes:'any',type:'image/svg+xml'}]})
  files['app.js']="if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')"
- files['sw.js']=`self.oninstall=e=>e.waitUntil(caches.open('site-${hash(name+brief).slice(0,16)}').then(c=>c.addAll(['./','style.css','app.js','icon.svg','manifest.webmanifest'])))
-self.onfetch=e=>e.respondWith(fetch(e.request).catch(()=>caches.open('site-${hash(name+brief).slice(0,16)}').then(c=>c.match(e.request))))`
+ const release=hash(JSON.stringify(files)).slice(0,16)
+ files['sw.js']=`self.oninstall=e=>e.waitUntil(caches.open('site-${release}').then(c=>c.addAll(['./','style.css','app.js','icon.svg','manifest.webmanifest'])))
+self.onfetch=e=>e.respondWith(fetch(e.request).catch(()=>caches.open('site-${release}').then(c=>c.match(e.request))))`
  }
  if(copy.layout==='cards'&&!tasks)files['style.css']+='section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}details{padding:24px;background:white;border-radius:18px}'
  if(kind==='Records')return records(files,schema(brief,copy))

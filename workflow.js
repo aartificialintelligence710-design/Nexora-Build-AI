@@ -2,6 +2,7 @@ import {build,gate,hash} from './engine.js'
 import {inspectSource,proposeRepair,confirmRepair} from './pipeline.js'
 import {sandbox} from './sandbox.js'
 import {generate} from './provider.js'
+import {direction} from './design.js'
 import {normalize,schema} from './records.js'
 import {zip} from './zip.js'
 import {unpack} from './archive.js'
@@ -25,7 +26,7 @@ const stages=[
  if(c.desk&&c.compile)c.spec=planDesk(c.name,c.brief,c.design)
  c.required=c.kind==='Import'?[]:['index.html','style.css',...(c.dynamic?['start.cjs','app.js']:c.kind==='PWA'?['app.js','sw.js','manifest.webmanifest','icon.svg']:[])]
  if(c.desk)c.required.push('app.js','start.cjs','definition.json','README.md')
- return c.kind+' / '+(c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')+(c.spec?' / '+c.spec.stages.length+' workflow stages':'')
+ return c.kind+' / '+(c.revise?'reviewed introduction':c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')+(c.spec?' / '+c.spec.stages.length+' workflow stages':'')
  }],
  ['Architecture',c=>{
  c.arch=architecture(c.kind)
@@ -39,7 +40,7 @@ const stages=[
  c.copy=normalize(c.copy)
  if(!c.copy.accent)c.copy.accent=['blue','green','purple','red'].find(x=>c.brief.toLowerCase().includes(x))||''
  if(!c.ai&&/cards/i.test(c.brief))c.copy.layout='cards'
- return c.copy.layout+' / '+(c.copy.accent||'industry palette')
+ return direction(c.brief,c.kind)+' / '+c.copy.layout+' / '+(c.copy.accent||'industry palette')
  }],
  ['Database',c=>{
  if(c.spec)return 'Private accounts, sessions, '+c.spec.entity+' records and linked history / schema lock'

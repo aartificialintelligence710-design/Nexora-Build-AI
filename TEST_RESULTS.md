@@ -1,3 +1,6 @@
+## Live draft and local introduction review
+36 of 36 Node tests passed. browser.cjs, journeys.cjs, records-browser.cjs and desk-browser.cjs passed, including Chrome and Edge journeys at 320, 375, 768 and 1366 px. The updated Chrome test confirmed that the inert unsaved preview discards scripts and link destinations. The full Qwen check passed with the furniture workflow, Website, Records and a Chrome edit. The small model wrote Peach for Pear. Review corrected this before a new snapshot was committed. No semantic accuracy guarantee.
+
 ## Account verification
 32 of 32 Node tests plus browser.cjs and Chrome and Edge journeys, Records and Desk checks passed at c9a0d43. After email changes five focused verification and journal tests passed, including a synthetic delivery adapter. No live relay was configured or used.
 

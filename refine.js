@@ -1,6 +1,17 @@
 // Intentional, narrow source edits. A request can never execute code or alter a backend.
 const tones={green:'#106246',red:'#a22e26',purple:'#6134ac',blue:'#2148bb',teal:'#036762',orange:'#96410f',navy:'#153970'}
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+export function reviseIntro(files,copy){
+ const html=files['index.html']
+ const slots=html?.match(/<h1>[^<]*<\/h1>\s*<p>[^<]*<\/p>/gi)
+ if(slots?.length!==1||!html.includes('<main>')||!html.includes('</main>')||/<(?:script|template|style|textarea)\b|<!--/i.test(html.slice(0,html.indexOf(slots[0]))))fail()
+ if(!html.split('<main>')[1].split('</main>')[0].includes(slots[0]))fail()
+ const valid=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n&&v.isWellFormed()
+ if(!valid(copy?.headline,90)||!valid(copy?.description,360))throw Error('Invalid copy')
+ const intro='<h1>'+escape(copy.headline.trim())+'</h1><p>'+escape(copy.description.trim())+'</p>'
+ if(intro===slots[0])throw {status:409,message:'The model returned the existing introduction.'}
+ return {...files,'index.html':html.replace(slots[0],()=>intro)}
+}
 const fail=()=>{throw {status:400,message:'Use a supported change on a simple generated layout, such as “Make it teal” or “Change headline to Morning Club”.'}}
 export function refine(files,instruction){
  const result={...files}

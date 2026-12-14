@@ -11,6 +11,9 @@ function compactDesign(kind,brief,model){
  }
  properties.fields={type:'array',minItems:2,maxItems:5,items:{type:'object',properties:{label:{...string,maxLength:32},type:{enum:['text','number','date','email']}},required:['label','type'],additionalProperties:false}}
  tail+=' Provide the requested fields using short names as labels and appropriate types.'
+ }else if(kind==='Revision'){
+ delete properties.accent
+ tail=' Write the final new headline and description for the requested subject. Do not explain the task or include markup.'
  }else if(kind!=='Tasks'){
  properties.layout={enum:['list','cards']}
  properties.items={type:'array',minItems:3,maxItems:3,items:string}
@@ -27,6 +30,13 @@ export function configuration(env=process.env){
  return model?{model,provider}:null
 }
 export function request(kind,brief,config){
+ if(kind==='Revision'){
+ if(config.key||!['Local compatible','Ollama'].includes(config.provider))throw Error('Local revision only')
+ const body=compactDesign(kind,brief,config.model)
+ if(config.provider==='Ollama')return ['http://127.0.0.1:11434/api/generate',{model:config.model,prompt:body.messages.map(m=>m.content).join('\n'),stream:false,format:body.response_format.json_schema.schema,options:{num_predict:260}}]
+ if(config.model!=='nexora-qwen')body.response_format={type:'json_object'}
+ return ['http://127.0.0.1:1234/v1/chat/completions',body]
+ }
  const prompt='Design a '+kind+' project in JSON. Return headline, description, accent (blue, purple, green or red), layout (cards or list), items (3 headings), details (3 matching paragraphs), fields (2 to 8 objects with label and type text, date, email or number for a record management form tailored to the request). '+(kind==='Desk'?'Include entity (singular noun) and stages (3 to 5 unique workflow status strings in chronological order). ':'')+'No markup. Brief: '+brief
  const model=config.model
  if(config.key)return remote(config,prompt)

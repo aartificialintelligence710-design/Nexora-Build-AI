@@ -1,3 +1,6 @@
+## Draft preview and local edits
+The editor shows an inert draft alongside the source. Local introduction suggestions now need review and can be edited or discarded. New generated website styles use domain-specific CSS without remote assets. See TEST_RESULTS.md for the last complete test. Next bind reports to review policy and advisory changes.
+
 ## Email verification
 Optional, default-off HTTPS verification relay and one-time challenge implemented. No email sent. Windows contract remains opt-in. Run full tests after ongoing generator improvements.
 

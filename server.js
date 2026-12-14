@@ -1,5 +1,5 @@
 import {unpack} from './archive.js'
-import {refine} from './refine.js'
+import {refine,reviseIntro} from './refine.js'
 import {monitor} from './monitor.js'
 import {migrateLegacy,historical} from './legacy.js'
 import {operatorProof} from './operator.js'
@@ -280,6 +280,18 @@ http.createServer(async(q,r)=>{
  return send({watch:watches.status(p.id)})
  }
  if(a==='open')return send({...snapshot(p,b.v||latest),watch:watches.status(p.id)})
+ if(a==='suggestIntro'){
+ if(maintenance&&!admin||p.kind==='Import'||b.v!==latest||!configuration()||b.cloud)fail('Local rewrite unavailable',409)
+ const request=str(b.brief,500)
+ const source=snapshot(p,latest)
+ let proposal
+ try{proposal=await generate(request,ac.signal,'Revision',configuration())}catch{fail('Local model unavailable. Retry or edit manually.',503)}
+ if(ac.signal.aborted||!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
+ run('UPDATE users SET tokens=tokens+? WHERE id=?',proposal.tokens,uid)
+ event(uid,'local introduction suggestion')
+ reviseIntro(source.files,proposal.copy)
+ return send({headline:proposal.copy.headline,description:proposal.copy.description})
+ }
  if(a==='export'){
  event(uid,'export');const x=snapshot(p,b.v||latest)
  r.setHeader('Content-Type','application/zip');return r.end(zip(x.files))}
@@ -297,6 +309,9 @@ http.createServer(async(q,r)=>{
  }else if(a==='refine'&&p.kind!=='Import'){
  brief=str(b.brief,500)
  files=refine(snapshot(p,latest).files,brief)
+ }else if(a==='rewrite'&&p.kind!=='Import'){
+ brief='Reviewed introduction'
+ files=reviseIntro(snapshot(p,latest).files,{headline:str(b.headline,90),description:str(b.description,360)})
  }else if(a==='save'){files=b.files;brief='Source edit'}
  else if(a==='restore'){files=snapshot(p,b.from).files;brief='Restored v'+b.from}
  else if(a==='repair'||a==='review'){files=snapshot(p,latest).files;brief=a==='repair'?'Baseline hardening and retest':'New review'}
@@ -311,7 +326,7 @@ http.createServer(async(q,r)=>{
  run('INSERT INTO usage(owner,period,scans) VALUES(?,?,1) ON CONFLICT(owner,period) DO UPDATE SET scans=scans+1',uid,periodKey)
  let result
  try{
- result=await workflow({step:job.step,files,kind:p.kind,name:p.name,brief,compile,config,ai:compile&&b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
+ result=await workflow({step:job.step,files,kind:p.kind,name:p.name,brief,compile,config,revise:a==='rewrite',ai:compile&&b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
  }catch(e){if(e.status)throw e;fail(compile&&b.ai?'Model or build unavailable. Retry without AI.':'Build interrupted',503)}
  files=result.files;tokens=result.tokens
  if(ac.signal.aborted)fail('Build cancelled',409)

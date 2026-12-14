@@ -7,7 +7,7 @@ export async function worker(payload,timeout=5000,second=false){
  active++
  try{return await new Promise((ok,no)=>{
  const feed=second===true&&process.env.NEXORA_GHSA==='1'
- const scripts=second==='desk'?['desk-check.js','desk-runtime.js','desk-qa.js']:second?['verify-worker.js','advisories.js']:['worker.js','review.js','engine.js','records.js']
+ const scripts=second==='desk'?['desk-check.js','desk-runtime.js','desk-qa.js']:second?['verify-worker.js','advisories.js']:['worker.js','review.js','engine.js','records.js','design.js']
  const args=['--permission',...scripts.map(file=>'--allow-fs-read='+resolve(file)),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64']
  if(feed)args.push('--allow-fs-read='+resolve('private/ghsa.json'))
  args.push(scripts[0])

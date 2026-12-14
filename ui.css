@@ -23,6 +23,12 @@ iframe{display:block;margin:auto;width:100%;height:560px;background:white;border
 pre,#code{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace}#code{height:450px}
 #status:not(:empty){position:fixed;z-index:5;bottom:20px;left:5%;background:#172444;color:white;padding:14px 22px;border-radius:12px}
 .line{padding:13px 0;border-bottom:1px solid var(--line)}.row>*{min-width:0;overflow-wrap:anywhere}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+.split section{min-width:0}.editorBar{padding:10px 14px;background:var(--wash);color:var(--blue);border-radius:12px 12px 0 0;font:14px/1.5 Consolas,monospace}
+.split iframe,.split #code{height:clamp(420px,60vh,740px);border-radius:0 0 12px 12px}
+#code{color:#e2efff;background:#151f36;padding:22px;tab-size:2;caret-color:#87fff0}
+#changes{font-size:14px;color:var(--sub)}#position{font-size:13px}
+@media(max-width:850px){.split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:740px){nav{order:3;width:100%;gap:14px;font-size:14px}main{margin:22px auto}article{padding:16px}.hero:after{display:none}}
 @media print{header,footer,button,.tabs,#status{display:none}article{border:0}body{background:white;color:black}}
 .skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;z-index:10;background:var(--panel);padding:12px}
@@ -65,6 +71,8 @@ input,select,textarea{background:var(--bg)}#filter{max-width:225px;background:va
 .tabs{gap:3px;border-bottom:1px solid var(--line);margin-bottom:16px}.tabs button{background:transparent;border:none;color:var(--sub);border-radius:0;border-bottom:3px solid transparent}
 .tabs button.primary{color:var(--blue);border-color:var(--blue)}
 #change{margin:20px 0 8px}#change input{flex:1 1 250px}#panel iframe{margin-top:22px}
+#panel .split iframe{margin-top:0}
+#intro{margin:18px 0;border-color:var(--blue)}
 #code{margin-top:12px;background:#11162b;color:#dcf1ff;tab-size:2}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:20px 0}
 .metrics h2{margin:7px 0 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
