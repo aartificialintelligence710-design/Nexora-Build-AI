@@ -269,7 +269,7 @@ http.createServer(async(q,r)=>{
  let files,brief,tokens=0
  if(fresh||a==='rebuild'){
  brief=str(b.brief,1800)
- if(!['Website','PWA','Tasks','Records','Import'].includes(p.kind))fail()
+ if(!['Website','PWA','Tasks','Records','Desk','Import'].includes(p.kind))fail()
  if(p.kind==='Import'){
  if(b.archive){try{files=unpack(Buffer.from(str(b.archive,160000),'base64'))}catch{fail('Invalid or unsupported ZIP. Try individual text files.')}}
  else files=b.files

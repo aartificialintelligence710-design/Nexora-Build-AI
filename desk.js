@@ -1,0 +1,21 @@
+import {openDesk,serveDesk} from './desk-runtime.js'
+import {front} from './desk-frontend.js'
+import {hash} from './engine.js'
+import {worker} from './pipeline.js'
+
+export const backend=()=>'// Node 24 · local use only. Run in a new folder for each schema.\n('+serveDesk.toString()+')(require,'+openDesk.toString()+')'
+export function frontend(spec){
+ return {...front(spec),'definition.json':JSON.stringify(spec,null,2),
+ 'README.md':'# Local workspace\n\nReview the files, then run node start.cjs with Node 24 in this folder and visit http://127.0.0.1:4092. Create a different test account for each private board. No public access, recovery, email or deployment. Use synthetic data only. Store desk.db privately and back it up with the server stopped. Use a new folder for a changed schema. Removing a record removes its notes and history.'}
+}
+export async function deskChecks(files,spec,runner=worker){
+ const test={name:'Desk kernel contract',status:'Incomplete'}
+ if(!spec||files['start.cjs']!==backend()||files['definition.json']!==JSON.stringify(spec,null,2))return [test]
+ try{
+ const outcome=await runner({spec},10000,'desk')
+ if(outcome.digest!==hash(JSON.stringify(spec)))return [test]
+ if(outcome.failed)return [{...test,status:'Failed'}]
+ if(!Array.isArray(outcome.cases)||outcome.cases.length!==5||new Set(outcome.cases).size!==5)return [test]
+ return outcome.cases.map(name=>({name:'Desk kernel · '+name,status:'Passed'}))
+ }catch{return [test]}
+}

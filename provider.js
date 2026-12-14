@@ -3,7 +3,12 @@ function compactDesign(kind,brief,model){
  const string={type:'string',minLength:1,maxLength:60}
  const properties={headline:string,description:{...string,maxLength:140},accent:{enum:['green','blue','red','purple']}}
  let tail='Use a useful action-oriented heading and short description.'
- if(kind==='Records'){
+ if(kind==='Records'||kind==='Desk'){
+ if(kind==='Desk'){
+ properties.entity={type:'string',minLength:1,maxLength:20}
+ properties.stages={type:'array',minItems:3,maxItems:5,items:{type:'string',minLength:1,maxLength:20}}
+ tail+=' Design a workflow. Give a singular entity, and short stages in chronological order from intake to completion. Do not repeat status as a field.'
+ }
  properties.fields={type:'array',minItems:2,maxItems:5,items:{type:'object',properties:{label:{...string,maxLength:32},type:{enum:['text','number','date','email']}},required:['label','type'],additionalProperties:false}}
  tail+=' Provide the requested fields using short names as labels and appropriate types.'
  }else if(kind!=='Tasks'){
@@ -22,7 +27,7 @@ export function configuration(env=process.env){
  return model?{model,provider}:null
 }
 export function request(kind,brief,config){
- const prompt='Design a '+kind+' project in JSON. Return headline, description, accent (blue, purple, green or red), layout (cards or list), items (3 headings), details (3 matching paragraphs), fields (2 to 8 objects with label and type text, date, email or number for a record management form tailored to the request). No markup. Brief: '+brief
+ const prompt='Design a '+kind+' project in JSON. Return headline, description, accent (blue, purple, green or red), layout (cards or list), items (3 headings), details (3 matching paragraphs), fields (2 to 8 objects with label and type text, date, email or number for a record management form tailored to the request). '+(kind==='Desk'?'Include entity (singular noun) and stages (3 to 5 unique workflow status strings in chronological order). ':'')+'No markup. Brief: '+brief
  const model=config.model
  if(config.key)return remote(config,prompt)
  if(config.provider==='Local compatible'&&model==='nexora-qwen')return ['http://127.0.0.1:1234/v1/chat/completions',compactDesign(kind,brief,model)]

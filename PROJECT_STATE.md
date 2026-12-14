@@ -1,3 +1,6 @@
+# 0.4 development · Desk
+Continues b8ac3e6 and ab63abd. Desk compiles an authenticated local Node/SQLite workflow app from a bounded description. The static studio preview stays inert. Only fixed first-party logic runs in contract checks. Production remains disabled. Next implement durable owner-scoped workflow progress and failure recovery.
+
 Current 0.3 checkpoint · 2026-12-13. Local CPU generation, signed artifacts, multi-file drafts, folder intake and optional operator TOTP implemented. Latest Node tests 25/25. Chrome and Edge journeys passed using disposable data. No deployment, real billing, hosted provider connection, mail delivery, user credentials or scheduled founder job configured. Runtime and model stay local in private/ and are excluded from exports. The core is usable locally, with major commercial requirements still open. Start here, then see RESUME.md and TASKS.md. Earlier entries below are historical.
 
 Latest verification · 24/24 local Node tests. The separate Linux container integration check is incomplete on Windows, exit 2. The next step on a suitable worker and the next independent local task are listed in RESUME.md and TASKS.md. See the full verification history and limitations in TEST_RESULTS.md. The releases directory is for local Git bundles and tracked-source ZIPs only. It excludes private dependencies and data.

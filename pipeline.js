@@ -6,10 +6,11 @@ export async function worker(payload,timeout=5000,second=false){
  if(active>=3)throw Error('Busy')
  active++
  try{return await new Promise((ok,no)=>{
- const feed=second&&process.env.NEXORA_GHSA==='1'
- const args=['--permission','--allow-fs-read='+resolve('.','*.js'),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64']
+ const feed=second===true&&process.env.NEXORA_GHSA==='1'
+ const scripts=second==='desk'?['desk-check.js','desk-runtime.js','desk-qa.js']:second?['verify-worker.js','advisories.js']:['worker.js','review.js','engine.js','records.js']
+ const args=['--permission',...scripts.map(file=>'--allow-fs-read='+resolve(file)),'--allow-fs-read='+resolve('package.json'),'--max-old-space-size=64']
  if(feed)args.push('--allow-fs-read='+resolve('private/ghsa.json'))
- args.push(second?'verify-worker.js':'worker.js')
+ args.push(scripts[0])
  if(feed)args.push('--feed')
  const child=spawn(process.execPath,args,{env:{},windowsHide:true,stdio:['pipe','pipe','ignore']})
  const timer=setTimeout(()=>child.kill(),timeout)

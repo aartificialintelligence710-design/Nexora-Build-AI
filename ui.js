@@ -37,7 +37,39 @@ $('#cancel').onclick=()=>controller?.abort()
 const theme=()=>document.documentElement.classList.toggle('dark',localStorage.theme==='dark')
 theme()
 $('#theme').onclick=()=>{localStorage.theme=localStorage.theme==='dark'?'light':'dark';theme()}
-const templates={Website:'A neighborhood coffee shop with weekend brunch and fresh pastries.',Records:'Track stock with a searchable inventory, quantity and price.',Tasks:'Keep track of daily orders and mark completed work.',PWA:'A mobile guide to our green community garden.'}
+const templates={Website:'A neighborhood coffee shop with weekend brunch and fresh pastries.',Desk:'A private studio for custom furniture orders. Fields: Customer, Piece, Quantity:number, Delivery date:date. Stages: Quote, Assembly, Delivery.',Records:'Track stock with a searchable inventory, quantity and price.',Tasks:'Keep track of daily orders and mark completed work.',PWA:'A mobile guide to our green community garden.'}
+const options={
+ Website:['Business website','A responsive landing page with services and navigation. Mention cards or a color to shape the design.','Static HTML · CSS'],
+ Desk:['Workflow application','Give each account a private board with searchable records, history and notes. Specify 2–8 fields and 2–6 stages. Use text, email, date or number after a field name.','Node 24 · SQLite · Sign-in'],
+ Records:['Record tracker','Keep one local collection of typed records. Search, update and delete entries. Try inventory or appointments.','Node 24 · SQLite'],
+ Tasks:['Task list','Add and complete tasks in a shared local list. Use Desk if you need separate accounts.','Node 24 · SQLite'],
+ PWA:['Offline guide','Build a page with an app manifest and cached resources for return visits.','Service worker · HTML · CSS']
+}
+function builder(){
+ const kind=$('#kind'),brief=$('textarea'),drafts={...templates}
+ const side=document.createElement('aside')
+ side.className='guide'
+ side.setAttribute('aria-label','Build options')
+ $('.composer').after(side)
+ const update=()=>{
+  const key=kind.value,[head,info,stack]=options[key]
+  brief.value=drafts[key]
+  side.innerHTML='<div class="guideHead"><span>PROJECT TYPE</span><h2>'+head+'</h2><strong>'+stack+'</strong></div><p>'+info+'</p><div class="types">'+
+   Object.keys(options).map((k,i)=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(k===key)+'"><span>0'+(i+1)+'</span>'+k+'<small>'+options[k][0]+'</small></button>').join('')+'</div>'
+  for(const button of side.querySelectorAll('button'))button.onclick=()=>{
+   kind.value=button.dataset.kind
+   update()
+   brief.focus()
+  }
+ }
+ brief.oninput=()=>drafts[kind.value]=brief.value
+ kind.onchange=update
+ update()
+}
+function blueprint(spec){
+ if(!spec)return ''
+ return '<section class="blueprint"><strong>'+esc(spec.entity)+' · '+esc(spec.scope)+'</strong><p>'+spec.stages.map(esc).join(' &nbsp; → &nbsp; ')+'</p><div class="row">'+spec.fields.map(f=>'<span class="chip">'+esc(f.label)+' · '+esc(f.type)+'</span>').join('')+'</div><small>Fields from '+esc(spec.decisions.fields)+' · Stages from '+esc(spec.decisions.stages)+'. See README.md in the ZIP for local setup. Use test data only.</small></section>'
+}
 const art=`<svg class="stack" aria-hidden="true" viewBox="0 0 470 370" fill="none">
  <defs><linearGradient id="plate" x2="0.8" y2="1"><stop stop-color="#b4fff0"/><stop offset="1" stop-color="#51d6c5"/></linearGradient><linearGradient id="rim" x2="1" y2="0"><stop stop-color="#9678ff"/><stop offset=".5" stop-color="#644bda"/><stop offset="1" stop-color="#b9aeff"/></linearGradient>
  <path id="tier" d="M52 110Q36 101 52 92L220 9Q236 1 252 9L419 92Q435 101 419 110L252 195Q236 203 220 195Z"/></defs>
@@ -49,7 +81,7 @@ const art=`<svg class="stack" aria-hidden="true" viewBox="0 0 470 370" fill="non
  <path d="M44 38V68M29 53H59M405 280V312M389 296H421" stroke="#c7c7ff" stroke-width="2"/><circle cx="420" cy="45" r="6" fill="#8cefe3"/>
  </svg>`
 const docs={
- Features:'Choose a website, offline-capable web page or single-user task or record tracker. Edit files and export a versioned ZIP.',
+ Features:'Choose a website, offline guide, task list, record tracker or a Desk with private accounts and workflow stages. Edit files and export a versioned ZIP.',
  'How it works':'Register locally, select a template and write a brief. Inspect the generated files, review the Passport and download a ZIP. Every save creates a snapshot.',
  Pricing:'Free $0 · Starter $19 · Professional $49 · Business $99 · Agency $299 per month. Proposed prices only. Enterprise by agreement. No purchases.',
  Documentation:'Run node server.js in the studio folder. For exported Tasks, extract the ZIP and run node start.cjs in its folder, then open http://127.0.0.1:4090. Serve a PWA on its own localhost origin to enable caching.',
@@ -90,14 +122,14 @@ async function route(){
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
- main.innerHTML=`<article class="composer"><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><label>Source type<select id="intake"><option value="files">Individual files or ZIP</option><option value="folder">Local source folder</option></select></label><input type="file" aria-label="Source files" required multiple id="upload"><output id="selection"></output><small>The entire selection must fit. Hidden paths, dependency directories, binary files and unsupported source are refused. Prepare a small source-only folder first.</small>':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Template mode uses your text directly. Mention green, blue, red or purple to set the accent.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article>`
+ main.innerHTML=`<div class="${guard?'':'workbench'}"><article class="composer"><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><label>Source type<select id="intake"><option value="files">Individual files or ZIP</option><option value="folder">Local source folder</option></select></label><input type="file" aria-label="Source files" required multiple id="upload"><output id="selection"></output><small>The entire selection must fit. Hidden paths, dependency directories, binary files and unsupported source are refused. Prepare a small source-only folder first.</small>':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Use the built-in compiler or connect a model to interpret your brief.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article></div>`
  if(guard){
  const upload=$('#upload'),selection=$('#selection')
  $('#intake').onchange=()=>{upload.value='';upload.webkitdirectory=$('#intake').value==='folder';selection.textContent=''}
  upload.onchange=()=>{const entries=[...upload.files];selection.textContent=entries.length+' files · '+entries.reduce((n,f)=>n+f.size,0)+' bytes'}
  }else{
- $('#kind').onchange=e=>$('textarea').value=templates[e.target.value]
- if(Object.hasOwn(templates,id)){$('#kind').value=id;$('textarea').value=templates[id]}
+ if(Object.hasOwn(templates,id))$('#kind').value=id
+ builder()
  }
  return
  }
@@ -112,14 +144,15 @@ function studio(){
  main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Activity','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
  const panel=$('#panel')
  if(tab==='Preview'){
- panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div><form id="change" class="row"><input name="instruction" required maxlength="500" aria-label="Change request" placeholder="Try “Make it teal” or “Change headline to Morning Club”"><button>Apply change</button></form><small>Quick edits support headline, title, description, accent color, light and dark mode, or cards and list layouts on sites. Each edit creates a new version.</small><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
+ panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div>${blueprint(r.blueprint)}<form id="change" class="row"><input name="instruction" required maxlength="500" aria-label="Change request" placeholder="Try “Make it teal” or “Change headline to Morning Club”"><button>Apply change</button></form><small>Quick edits support headline, title, description, accent color, light and dark mode, or cards and list layouts on sites. Each edit creates a new version.</small><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
  const frame=$('iframe')
  if(p.kind==='Import'){panel.textContent='Imported files stay inert. Open Code or Passport to review them.';return}
  const html=p.files['index.html']||''
  if(/<meta[^>]*http-equiv\s*=\s*["']?refresh|<iframe|<object|<embed|<base/i.test(html)){panel.textContent='Preview disabled for embedded or redirect content.';return}
  const template=document.createElement('template')
  template.innerHTML=html
- const allowed=new Set('header main section div span p b i strong h1 h2 h3 h4 ul ol li form input button label table thead tbody tr th td details summary output footer a em br'.split(' '))
+ if(p.kind==='Desk')for(const node of template.content.querySelectorAll('#auth,#exit'))node.remove()
+ const allowed=new Set('header main small section div span p b i strong h1 h2 h3 h4 ul ol li form input button label table thead tbody tr th td details summary output footer a em br'.split(' '))
  for(const node of template.content.querySelectorAll('*')){
  if(!allowed.has(node.localName)||node.namespaceURI!=='http://www.w3.org/1999/xhtml'){node.remove();continue}
  for(const attribute of [...node.attributes])if(!['id','class','placeholder','aria-label','type','open'].includes(attribute.name))node.removeAttribute(attribute.name)

@@ -7,6 +7,9 @@ import {promisify} from 'node:util'
 import {createServer,connect} from 'node:net'
 import {once} from 'node:events'
 import {randomUUID} from 'node:crypto'
+import {openDesk} from '../desk-runtime.js'
+import {planDesk} from '../desk-spec.js'
+import {exerciseDesk} from '../desk-qa.js'
 const execute=promisify(execFile)
 const source=fileURLToPath(new URL('./Contain.cs',import.meta.url))
 
@@ -71,10 +74,13 @@ export async function exercise(){
  const sourceText='('+probe.toString()+')('+JSON.stringify({canary,port})+').then(code=>process.exit(code),()=>process.exit(19))'
  const result=await run(sourceText,8000)
  if(result===124)throw Error('Fixture timed out')
+ const spec=planDesk('Fixture','Orders. Fields: Product, Quantity, Email, Due date.')
+ const task='('+exerciseDesk.toString()+')(require,'+openDesk.toString()+','+JSON.stringify(spec)+').then(checks=>process.exit(checks.length===5?0:40),()=>process.exit(41))'
+ if(await run(task,15000)!==0)throw Error('Backend tests interrupted')
  if(await run('setInterval(()=>{},1000)',900)!==124)throw Error('Deadline not enforced')
  await control()
  if(connections!==2)throw Error('Loopback control mismatch')
- return {containers:ids.size,readDenied:true,writeDenied:true,loopback:result===70?'Timed out':'Permission denied',deadline:true}
+ return {containers:ids.size,readDenied:true,writeDenied:true,deskChecks:5,loopback:result===70?'Timed out':'Permission denied',deadline:true}
  }finally{
  listener.close()
  rmSync(root,{recursive:true,force:true,maxRetries:3})
