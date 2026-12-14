@@ -6,13 +6,16 @@ import {normalize,schema} from './records.js'
 import {zip} from './zip.js'
 import {unpack} from './archive.js'
 import {planDesk} from './desk-spec.js'
-import {frontend,backend as deskBackend,deskChecks} from './desk.js'
+import {frontend,backend as deskBackend,deskChecks,windowsContract} from './desk.js'
 import {gzipSync} from 'node:zlib'
+import {requirements,architecture,assess,compareReview,measures} from './planning.js'
 
 // Constrained, deterministic specialists with one optional inference step.
 // Context is per-request. No source files are passed to the model.
 const stages=[
  ['Product',async c=>{
+ if(c.compile)c.plan=requirements(c.brief,c.kind)
+ else if(c.previous?.product)c.plan={...c.previous.product,criteria:c.previous.product.criteria.map(t=>t.name)}
  if(c.compile&&c.ai){
  const {copy,tokens}=await generate(c.brief,c.signal,c.kind,c.config)
  c.copy=normalize(copy);c.design=copy;c.tokens=tokens
@@ -25,6 +28,7 @@ const stages=[
  return c.kind+' / '+(c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')+(c.spec?' / '+c.spec.stages.length+' workflow stages':'')
  }],
  ['Architecture',c=>{
+ c.arch=architecture(c.kind)
  c.runtime=c.desk?'Authenticated Node + SQLite':c.dynamic?'Node + SQLite':c.kind==='Import'?'Text only':'Static browser'
  c.container=c.compile&&c.dynamic
  return c.runtime+' / '+c.required.length+' required files'
@@ -73,6 +77,7 @@ const stages=[
  ['Verification',async c=>{
  const result=await confirmRepair(c.proposal)
  c.files=result.files;c.report=result.report
+ c.report.architecture=c.arch
  c.validate(c.files)
  c.report.beforeRepair={count:c.scan.report.findings.length,sha256:c.scan.report.sha256}
  const verified=c.report.sha256===hash(JSON.stringify(c.files))&&!!c.report.originalHash
@@ -103,6 +108,7 @@ const stages=[
  if(c.desk){
  const cases=await deskChecks(c.files,c.spec)
  c.report.tests.push(...cases)
+ c.report.tests.push({name:'Desk API contract · disposable Windows profile',status:await windowsContract(c.files,c.spec)})
  c.report.limitations+=' Desk kernel checks cover only the first-party API logic using disposable SQLite. Transport, browser and runtime evidence are separate.'
  if(c.spec)c.report.blueprint={entity:c.spec.entity,fields:c.spec.fields,stages:c.spec.stages,decisions:c.spec.decisions,scope:'Private board per account',tables:['members','sessions','items','timeline'],risks:['Local HTTP','Unencrypted SQLite','No email recovery']}
  }
@@ -113,13 +119,14 @@ const stages=[
  }
  const status=c.container?await sandbox(c.files,c.kind,process.env.QA_IMAGE,{name:c.name,brief:c.brief,copy:c.copy}):'Not applicable'
  c.report.tests.push({name:'Disposable container API fixture',status})
+ assess(c.report,c.plan)
  return (c.desk?'Desk kernel / '+c.report.tests.filter(x=>x.name.startsWith('Desk kernel')&&x.status==='Passed').length+' checks passed':'Container fixture / '+status)+(c.missing.length?' / missing '+c.missing.join(', '):'')
  }],
  ['Performance',c=>{
- const largest=Object.entries(c.files).map(([f,s])=>[f,Buffer.byteLength(s)]).sort((a,b)=>b[1]-a[1])[0]
- c.report.largest=largest
- c.report.performance={gzipBytes:gzipSync(JSON.stringify(c.files)).length,changeBytes:typeof c.previous?.bytes==='number'?c.report.bytes-c.previous.bytes:null}
- return c.report.bytes+' bytes / largest '+largest[0]+' / review '+c.report.durationMs+' ms'
+ Object.assign(c.report,measures(c.files,c.previous,gzipSync))
+ const stats=c.report.performance
+ if(stats.caution)c.report.tests.push({name:'Client asset growth review',status:'Incomplete'})
+ return stats.browserBytes+' client bytes / largest '+c.report.largest[0]+' / '+stats.gzipBytes+' gzip bytes for source'
  }],
  ['Deployment',c=>{
  try{
@@ -135,8 +142,9 @@ const stages=[
  }],
  ['Change monitor',c=>{
  const prev=c.previous
- c.report.change=prev?{previous:prev.sha256,sourceChanged:prev.sha256!==c.report.sha256,flagDelta:c.report.findings.length-prev.findings.length}:null
- return (prev?(c.report.change.sourceChanged?'Source changed':'Source unchanged'):'First snapshot')+' / see Activity for integrity schedule'
+ c.report.change=compareReview(c.report,prev)
+ const diff=c.report.change
+ return diff?(diff.sourceChanged?'Source changed':'Source unchanged')+' / '+diff.added.length+' new flags / '+diff.regressions.length+' regressed checks':'First snapshot'
  }]
 ]
 export async function workflow(input){

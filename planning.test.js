@@ -1,0 +1,20 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {workflow} from './workflow.js'
+import {planDesk} from './desk-spec.js'
+test('plain-language sequence grounds the model and unsupported scope survives edits',async()=>{
+ const spec=planDesk('Workshop','Move each order from quote to assembly to delivery.',{entity:'A private custom',stages:['Start','Done']})
+ assert.equal(spec.entity,'Order')
+ assert.deepEqual(spec.stages,['quote','assembly','delivery'])
+ const input={name:'Store',kind:'Website',brief:'A shop with payments, private accounts and offline support.',validate:()=>{}}
+ const first=await workflow({...input,compile:true,auto:true})
+ assert.deepEqual(first.report.product.unsupported,['Payments and subscriptions','Offline use','Private accounts'])
+ assert.ok(first.report.product.criteria.every(x=>x.status==='Passed'))
+ const changed={...first.files,'style.css':first.files['style.css']+' '.repeat(9000),'index.html':first.files['index.html'].replace('id="details"','id="moved"')}
+ const {report}=await workflow({...input,brief:'Source edit',files:changed,previous:first.report})
+ assert.deepEqual(report.product.unsupported,first.report.product.unsupported)
+ assert.ok(report.change.added.some(x=>x.title==='Unresolved fragment link'))
+ assert.ok(report.change.regressions.includes('Details navigation in source'))
+ assert.ok(report.performance.caution)
+ assert.equal(report.gate,'Blocked')
+})

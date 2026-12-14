@@ -1,3 +1,6 @@
+## Windows resource limits and build planning
+The supervisor read back 256 MiB, 25% CPU and one process on all three Windows test jobs. A fourth isolated Windows contract launched by a real Desk build completed five kernel checks. Overall network isolation remains Incomplete. Three focused Desk and planning tests passed. Real Qwen and Chrome verified live progress, saved history, Website and Records output and the explicit Desk workflow. Repeated inference exposed extra fields, prompting tighter grounding and another test run.
+
 ## Journal and Guard changes
 14 of 14 focused Node tests passed across guard-regression.test.js, checks.test.js, runs.test.js and desk.test.js. Cases included authenticated cancellation with no version saved, cross-owner read/cancel denial, journal recovery without automatic replay, independent repair rollback, repeated review, and duplicate ID and fragment diagnostics.
 

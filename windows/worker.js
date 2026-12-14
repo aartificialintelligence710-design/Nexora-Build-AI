@@ -30,7 +30,18 @@ async function probe({canary,port}){
  db.close()
  return result==='ETIMEDOUT'?70:0
 }
-export async function exercise(){
+function contract(spec){
+ // Pass structural types only. Never interpolate project labels, source,
+ // user data or prompt text in a worker.
+ if(![2,3,4,5,6].includes(spec.stages.length)||spec.fields.length<2||spec.fields.length>8)throw Error('Invalid shape')
+ const shape={fields:spec.fields.map(({type},i)=>{
+ if(!['date','number','text','email'].includes(type))throw Error('Invalid field')
+ return {label:'Field '+i,type}
+ }),stages:Array.from({length:spec.stages.length},(_,i)=>'Stage '+i)}
+ const guard="if(['fs.read','fs.write','child','worker','addons'].some(p=>process.permission.has(p)))process.exit(42);"
+ return guard+'('+exerciseDesk.toString()+')(require,'+openDesk.toString()+','+JSON.stringify(shape)+').then(checks=>process.exit(checks.length===5?0:40),()=>process.exit(41))'
+}
+export async function exercise(desk){
  if(process.platform!=='win32'||process.arch!=='x64')throw Error('Windows x64 required')
  const root=mkdtempSync(join(tmpdir(),'nexora-supervisor-'))
  const system=process.env.SystemRoot
@@ -45,6 +56,27 @@ export async function exercise(){
  try{
  await execute(compiler,['/nologo','/platform:x64','/target:exe','/out:'+launcher,source],opts)
  writeFileSync(canary,env.NEXORA_CANARY)
+ const ids=new Set()
+ async function run(body,deadline,mode='contract'){
+ const folder=mkdtempSync(join(root,'nexora-qa-'))
+ const bin=dirname(process.execPath)
+ for(const file of readdirSync(bin).filter(x=>/^(?:node\.exe|(?:vcruntime|msvcp|concrt)\w+\.dll)$/i.test(x)))copyFileSync(join(bin,file),join(folder,file))
+ writeFileSync(join(folder,'job.cjs'),body)
+ let result
+ try{result=await execute(launcher,[folder,String(deadline),mode],opts)}
+ catch(e){result=e}
+ const id=result.stdout.match(/container=(S-1-15-2-[0-9-]+)/)?.[1]
+ if(!id||ids.has(id)||!result.stdout.includes('verified=job,token,cpu,memory,process'))throw Error('No fresh verified token or resource limits · '+result.stderr)
+ ids.add(id)
+ if(result.code===1&&result.stdout.includes('child=70'))result.code=70
+ if(result.code!==undefined&&![124,70].includes(result.code))throw Error('Worker refused · '+result.stdout+' '+result.stderr)
+ if(existsSync(join(folder,'unexpected'))||connections!==(desk?0:1))throw Error('Boundary check failed')
+ return result.code??0
+ }
+ if(desk){
+ if(await run(contract(desk),15000)!==0)throw Error('Backend tests interrupted')
+ return {deskChecks:5,containers:ids.size}
+ }
  listener.listen(0,'127.0.0.1')
  await once(listener,'listening')
  const port=listener.address().port
@@ -54,35 +86,18 @@ export async function exercise(){
  }
  await control()
  if(connections!==1)throw Error('Loopback control failed')
- const ids=new Set()
- async function run(body,deadline){
- const folder=mkdtempSync(join(root,'nexora-qa-'))
- const bin=dirname(process.execPath)
- for(const file of readdirSync(bin).filter(x=>/^(?:node\.exe|(?:vcruntime|msvcp|concrt)\w+\.dll)$/i.test(x)))copyFileSync(join(bin,file),join(folder,file))
- writeFileSync(join(folder,'job.cjs'),body)
- let result
- try{result=await execute(launcher,[folder,String(deadline)],opts)}
- catch(e){result=e}
- const id=result.stdout.match(/container=(S-1-15-2-[0-9-]+)/)?.[1]
- if(!id||ids.has(id))throw Error('No fresh verified token · '+result.stderr)
- ids.add(id)
- if(result.code===1&&result.stdout.includes('child=70'))result.code=70
- if(result.code!==undefined&&![124,70].includes(result.code))throw Error('Worker refused · '+result.stdout+' '+result.stderr)
- if(existsSync(join(folder,'unexpected'))||connections!==1)throw Error('Boundary check failed')
- return result.code??0
- }
  const sourceText='('+probe.toString()+')('+JSON.stringify({canary,port})+').then(code=>process.exit(code),()=>process.exit(19))'
- const result=await run(sourceText,8000)
+ const result=await run(sourceText,8000,'probe')
  if(result===124)throw Error('Fixture timed out')
  const spec=planDesk('Fixture','Orders. Fields: Product, Quantity, Email, Due date.')
- const task='('+exerciseDesk.toString()+')(require,'+openDesk.toString()+','+JSON.stringify(spec)+').then(checks=>process.exit(checks.length===5?0:40),()=>process.exit(41))'
+ const task=contract(spec)
  if(await run(task,15000)!==0)throw Error('Backend tests interrupted')
  if(await run('setInterval(()=>{},1000)',900)!==124)throw Error('Deadline not enforced')
  await control()
  if(connections!==2)throw Error('Loopback control mismatch')
- return {containers:ids.size,readDenied:true,writeDenied:true,deskChecks:5,loopback:result===70?'Timed out':'Permission denied',deadline:true}
+ return {containers:ids.size,readDenied:true,writeDenied:true,deskChecks:5,loopback:result===70?'Timed out':'Permission denied',deadline:true,jobReadback:{cpuPercent:25,memoryMiB:256,processes:1}}
  }finally{
- listener.close()
+ if(listener.listening)listener.close()
  rmSync(root,{recursive:true,force:true,maxRetries:3})
  }
 }

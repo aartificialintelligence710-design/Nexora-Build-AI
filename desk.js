@@ -4,6 +4,14 @@ import {hash} from './engine.js'
 import {worker} from './pipeline.js'
 
 export const backend=()=>'// Node 24 · local use only. Run in a new folder for each schema.\n('+serveDesk.toString()+')(require,'+openDesk.toString()+')'
+export async function windowsContract(files,spec){
+ if(process.env.NEXORA_DESK_WINDOWS!=='1'||process.platform!=='win32'||!spec||files['start.cjs']!==backend()||files['definition.json']!==JSON.stringify(spec,null,2))return 'Incomplete'
+ try{
+ const {exercise}=await import('./windows/worker.js')
+ const outcome=await exercise(spec)
+ return outcome.containers===1&&outcome.deskChecks===5?'Passed':'Incomplete'
+ }catch{return 'Incomplete'}
+}
 export function frontend(spec){
  return {...front(spec),'definition.json':JSON.stringify(spec,null,2),
  'README.md':'# Local workspace\n\nReview the files, then run node start.cjs with Node 24 in this folder and visit http://127.0.0.1:4092. Create a different test account for each private board. No public access, recovery, email or deployment. Use synthetic data only. Store desk.db privately and back it up with the server stopped. Use a new folder for a changed schema. Removing a record removes its notes and history.'}

@@ -13,11 +13,15 @@ await withRuntime(async()=>{
  assert.equal(report.tests.find(t=>t.name==='Rechecked repair · Content policy').status,'Passed')
  assert.equal(report.tests.find(t=>t.name==='ZIP source round trip').status,'Passed')
  if(kind==='Desk'){
- assert.equal(report.tests.filter(t=>t.name.startsWith('Desk kernel · ')&&t.status==='Passed').length,5)
- assert.equal(report.blueprint.decisions.fields,'model')
- assert.equal(report.blueprint.decisions.stages,'model')
- assert.ok(report.blueprint.fields.some(f=>/quantity/i.test(f.label)&&f.type==='number'))
  console.log('Live schema',report.blueprint)
+ assert.equal(report.tests.filter(t=>t.name.startsWith('Desk kernel · ')&&t.status==='Passed').length,5)
+ assert.equal(report.blueprint.decisions.fields,'brief')
+ assert.deepEqual(report.blueprint.fields.map(f=>f.label.toLowerCase()),['customer','piece','quantity','delivery date'])
+ assert.equal(report.blueprint.decisions.stages,'brief')
+ assert.deepEqual(report.blueprint.stages,['quote','assembly','delivery'])
+ assert.equal(report.blueprint.entity,'Order')
+ assert.ok(report.blueprint.fields.some(f=>/quantity/i.test(f.label)&&f.type==='number'))
+ assert.ok(report.blueprint.fields.some(f=>/delivery date/i.test(f.label)&&f.type==='date'))
  }
  const heading=files['index.html'].match(/<h1>([^<]*)<\/h1>/)[1]
  assert.ok(heading&&heading!==name)

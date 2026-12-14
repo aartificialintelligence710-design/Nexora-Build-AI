@@ -23,5 +23,14 @@ test('explicit requirements override model guesses and default profiles',async()
  const model={fields:[{label:'Order',type:'text'},{label:'Quantity',type:'text'}]}
  assert.deepEqual(planDesk('Test','orders',model).decisions.corrections,[{field:'Quantity',from:'text',to:'number'}])
  assert.equal(planDesk('Test','Fields: Customer, Quantity:text.',model).fields[1].type,'text')
+ const brief='Track customer, piece, quantity and delivery date. Move each order to delivery.'
+ const design={fields:[{label:'Customer',type:'text'},{label:'Piece',type:'text'}]}
+ const corrected=planDesk('Test',brief,design)
+ assert.deepEqual(corrected.fields.map(x=>x.type),['text','text','number','date'])
+ assert.equal(corrected.decisions.corrections.length,2)
+ assert.equal(planDesk('Test',brief).decisions.fields,'brief')
+ const hallucinated={fields:['Stage','Action','Notes'].map(label=>({label,type:'text'}))}
+ assert.deepEqual(planDesk('Test',brief,hallucinated).fields,planDesk('Test',brief).fields)
+ assert.equal(planDesk('Test','Support center',hallucinated).decisions.fields,'model')
  assert.equal((await exerciseDesk(createRequire(import.meta.url),openDesk,spec)).length,5)
 })

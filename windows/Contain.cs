@@ -1,4 +1,4 @@
-// Private harness for compiler-owned fixture tests. No AppContainer profile installation.
+// Private harness for compiler-owned fixture tests. Creates a disposable AppContainer profile.
 // Build for x64 using the inbox .NET Framework compiler.
 using System;
 using System.IO;
@@ -36,6 +36,8 @@ class Contain {
     [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr CreateJobObject(IntPtr a,IntPtr n);
     [DllImport("kernel32.dll",SetLastError=true)] static extern bool SetInformationJobObject(IntPtr job,int kind,ref Limits limits,int size);
     [DllImport("kernel32.dll",SetLastError=true)] static extern bool SetInformationJobObject(IntPtr job,int kind,ref Rate rate,int size);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job,int kind,out Limits limits,int size,out int returned);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job,int kind,out Rate rate,int size,out int returned);
     [DllImport("kernel32.dll",SetLastError=true)] static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
     [DllImport("kernel32.dll",SetLastError=true)] static extern bool IsProcessInJob(IntPtr p,IntPtr job,out bool inside);
     [DllImport("kernel32.dll",SetLastError=true)] static extern uint ResumeThread(IntPtr thread);
@@ -52,6 +54,13 @@ class Contain {
     static void Verify(IntPtr p,IntPtr job,SecurityIdentifier expected){
         bool inside;
         Check(IsProcessInJob(p,job,out inside)&&inside,"membership");
+        Limits actual;
+        Rate cpu;
+        int bytes;
+        Check(QueryInformationJobObject(job,9,out actual,144,out bytes)&&bytes==144,"job readback");
+        Check((actual.flags&0x2108)==0x2108&&actual.processes==1&&actual.memory==268435456UL,"job limits");
+        Check(QueryInformationJobObject(job,15,out cpu,8,out bytes)&&bytes==8,"cpu readback");
+        Check(cpu.flags==5&&cpu.rate==2500,"cpu limit");
         IntPtr token;
         Check(OpenProcessToken(p,8,out token),"token");
         IntPtr buf=Marshal.AllocHGlobal(4096);
@@ -63,7 +72,7 @@ class Contain {
         }finally{Marshal.FreeHGlobal(buf);CloseHandle(token);}
     }
     static int Main(string[] args){
-        if(IntPtr.Size!=8||args.Length!=2)return 2;
+        if(IntPtr.Size!=8||args.Length!=3||(args[2]!="probe"&&args[2]!="contract"))return 2;
         IntPtr nil=IntPtr.Zero,sid=nil,attr=nil,env=nil,job=nil;
         Proc pi=new Proc();
         string profile="Nexora.Test."+Guid.NewGuid().ToString("N");
@@ -97,7 +106,8 @@ class Contain {
             Start start=new Start{size=Marshal.SizeOf(typeof(Start)),attributes=attr,flags=0x100};
             string win=Environment.GetEnvironmentVariable("SystemRoot");
             env=Marshal.StringToHGlobalUni("APPDATA="+folder+"\0LOCALAPPDATA="+folder+"\0SystemDrive="+Path.GetPathRoot(win).TrimEnd('\\')+"\0SystemRoot="+win+"\0TEMP="+folder+"\0TMP="+folder+"\0USERPROFILE="+folder+"\0windir="+win+"\0\0");
-            StringBuilder command=new StringBuilder("node.exe --max-old-space-size=64 --no-addons --disable-proto=throw --input-type=commonjs -");
+            string extra=args[2]=="contract"?" --permission --disallow-code-generation-from-strings":"";
+            StringBuilder command=new StringBuilder("node.exe --max-old-space-size=64 --no-addons --disable-proto=throw"+extra+" --input-type=commonjs -");
             using(var input=new FileStream(Path.Combine(folder,"job.cjs"),FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Inheritable)){
                 start.input=input.SafeFileHandle.DangerousGetHandle();
                 IntPtr inherited=start.input;
@@ -106,6 +116,7 @@ class Contain {
             }
             Check(AssignProcessToJobObject(job,pi.process),"assign");
             Verify(pi.process,job,id);
+            Console.WriteLine("verified=job,token,cpu,memory,process");
             Console.WriteLine("container="+id.Value);
             Check(ResumeThread(pi.thread)==1,"resume");
             uint wait=WaitForSingleObject(pi.process,delay);

@@ -19,6 +19,7 @@ module.exports=async function(){
  await page.fill('[name=brief]','Track fruit inventory with product name, quantity in crates, and harvest date.')
  await page.selectOption('#modelChoice','local')
  await page.click('#new button')
+ await page.locator('.live').getByText('Product',{exact:true}).waitFor()
  await page.waitForSelector('iframe',{timeout:140000})
  const headline=await page.frameLocator('iframe').locator('h1').textContent()
  assert.ok(headline&&headline!=='Orchard')
@@ -33,6 +34,7 @@ module.exports=async function(){
  await page.getByText(/Deployment blocked/).waitFor()
  await page.click('a[href="#account"]')
  await page.getByText(/· [1-9]\d* reported tokens/).waitFor()
+ await page.getByText(/Saved · 13\/13/).waitFor()
  console.log('PASS real AI browser workflow',headline)
  }finally{await browser?.close();cp.kill()}
 }
