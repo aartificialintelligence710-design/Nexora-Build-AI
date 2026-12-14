@@ -4,7 +4,7 @@ export function modelPicker(h){
  const p=h.vault&&h.profile
  if(!h.model&&!p)return '<p class="muted">Template mode · <a href="#account">Connect a model</a> for AI generation.</p>'
  return `<label>Generation mode<select id="modelChoice" name="mode"><option value="">Template · no AI request</option>
- ${h.model?`<option value="local">Local · ${esc(h.model)}</option>`:''}
+ ${h.model?`<option value="local">Local · ${esc(h.model)}${h.fallback?' → Ollama fallback · '+esc(h.fallback.model):''}</option>`:''}
  ${p?`<option value="cloud">${esc(p.provider)} · ${esc(p.model)} · may incur charges</option>`:''}</select></label>
  <small>Choosing AI sends only this brief to that model. Cloud requests use your own API billing.</small>`
 }

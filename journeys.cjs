@@ -104,6 +104,8 @@ const root='http://127.0.0.1:3896'
  }finally{fs.rmSync(folder,{recursive:true,force:true})}
  await page.click('[href="#new"]')
  await page.click('[data-kind="Desk"]')
+ await page.selectOption('#kind','Auto')
+ await page.getByText(/Desk · Private records/).waitFor()
  await page.fill('[name=name]','Order room')
  await page.click('#new button')
  await page.getByText('Quantity · number').waitFor()

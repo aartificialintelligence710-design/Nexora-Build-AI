@@ -2,6 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {workflow} from './workflow.js'
 import {planDesk} from './desk-spec.js'
+import {selectProject} from './routing.js'
+test('automatic selection prioritizes private workflows and stays within supported project types',()=>{
+ for(const [brief,expected] of [['A public coffee shop','Website'],['Installable guide','PWA'],['Device inventory','Records'],['Daily tasks','Tasks'],['Inventory with separate logins and private accounts','Desk'],['Move orders from quote to delivery to paid','Desk']]){
+  assert.equal(selectProject(brief).kind,expected)
+ }
+})
 test('plain-language sequence grounds the model and unsupported scope survives edits',async()=>{
  const spec=planDesk('Workshop','Move each order from quote to assembly to delivery.',{entity:'A private custom',stages:['Start','Done']})
  assert.equal(spec.entity,'Order')

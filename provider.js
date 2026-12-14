@@ -27,7 +27,10 @@ function compactDesign(kind,brief,model){
 export function configuration(env=process.env){
  const model=env.LOCAL_MODEL||env.OLLAMA_MODEL
  const provider=env.LOCAL_MODEL?'Local compatible':'Ollama'
- return model?{model,provider}:null
+ if(!model)return null
+ const config={model,provider}
+ if(env.LOCAL_MODEL&&env.OLLAMA_MODEL&&env.NEXORA_LOCAL_FALLBACK==='1')config.fallback={provider:'Ollama',model:env.OLLAMA_MODEL}
+ return config
 }
 export function request(kind,brief,config){
  if(kind==='Revision'){
@@ -47,13 +50,18 @@ export function request(kind,brief,config){
 let busy=false
 export async function generate(brief,signal,kind,config=configuration(),transport=fetch){
  if(!config||busy)throw Error('Unavailable')
- const [url,body,auth]=request(kind,brief,config)
  busy=true
  const timeout=AbortSignal.timeout(config.key?45000:120000)
  try{
+ const attempt=async target=>{
+ const [url,body,auth]=request(kind,brief,target)
+ signal.throwIfAborted()
  const res=await transport(url,{method:'POST',redirect:'error',signal:AbortSignal.any([signal,timeout]),headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)})
+ if(!res.ok){
+ await res.body?.cancel()
  if(res.status===429)throw {status:429,message:'Provider rate limit. Try later.'}
- if(!res.ok)throw Error()
+ throw Object.assign(Error('Provider unavailable'),{transient:res.status>=500&&res.status<=599})
+ }
  const chunks=[]
  let bytes=0
  for await(const chunk of res.body){
@@ -62,8 +70,16 @@ export async function generate(brief,signal,kind,config=configuration(),transpor
  chunks.push(chunk)
  }
  const data=JSON.parse(Buffer.concat(chunks).toString())
- const {copy,tokens}=readResponse(data,config.key)
+ const {copy,tokens}=readResponse(data,target.key)
  if(typeof copy.headline!=='string'||!copy.headline.trim()||kind==='Records'&&(!Array.isArray(copy.fields)||!copy.fields.some(x=>typeof x?.label==='string'&&x.label.trim())))throw Error()
  return {copy,tokens}
+ }
+ try{return await attempt(config)}catch(error){
+ const alternate=config.fallback
+ const localOnly=!config.key&&config.provider==='Local compatible'&&alternate?.provider==='Ollama'&&!alternate.key&&!!alternate.model
+ if(!localOnly||signal.aborted||timeout.aborted||(!error.transient&&error.cause?.code!=='ECONNREFUSED'))throw error
+ const result=await attempt(alternate)
+ return {...result,fallback:'Ollama'}
+ }
  }finally{busy=false}
 }

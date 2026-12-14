@@ -1,3 +1,6 @@
+## Local routing and fallback
+Auto selection explains the proposed project type before building. NEXORA_LOCAL_FALLBACK defaults off. No configured hosted credentials. Full release checks are in progress.
+
 ## Passport review window
 Signed evidence includes a review environment fingerprint and seven-day validity window. The server preserves old reports and shows recheck notices. Rechecks can reassess a trusted Desk kernel after a presentation-only edit when the signed prior definition and backend match. Keep the production gate closed.
 

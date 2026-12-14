@@ -67,7 +67,7 @@ main,footer{width:min(1180px,92%);margin:36px auto}
 .composer .chip{margin-bottom:22px}.composer h2{font-size:clamp(26px,4vw,39px);line-height:1.14}
 .composer select,article label select{width:100%}label{font-size:14px;margin:18px 0 10px}label input,label select,label textarea{margin-top:6px;font-size:16px;font-weight:400}
 input,select,textarea{background:var(--bg)}#filter{max-width:225px;background:var(--panel)}
-.composer textarea{min-height:154px}.auth button,.composer button{width:100%;margin-top:12px;padding:13px}
+.composer small:empty{display:none}.composer [role=status]:not(:empty){background:var(--wash);color:var(--blue);border-radius:10px;padding:12px}.composer textarea{min-height:154px}.auth button,.composer button{width:100%;margin-top:12px;padding:13px}
 .tabs{gap:3px;border-bottom:1px solid var(--line);margin-bottom:16px}.tabs button{background:transparent;border:none;color:var(--sub);border-radius:0;border-bottom:3px solid transparent}
 .tabs button.primary{color:var(--blue);border-color:var(--blue)}
 #change{margin:20px 0 8px}#change input{flex:1 1 250px}#panel iframe{margin-top:22px}

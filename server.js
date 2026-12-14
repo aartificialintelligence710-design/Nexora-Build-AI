@@ -13,6 +13,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {workflow} from './workflow.js'
+import {selectProject} from './routing.js'
 import {runJournal} from './runs.js'
 import {relay,verification} from './verification.js'
 import {bindReview,currentPolicy,freshness} from './freshness.js'
@@ -50,6 +51,7 @@ function billing(){
 const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/javascript']],['/ui.css',['ui.css','text/css']],['/logo.svg',['logo.svg','image/svg+xml']]])
 pages.set('/operations.js',['operations.js','text/javascript'])
 pages.set('/paths.js',['paths.js','text/javascript'])
+pages.set('/routing.js',['routing.js','text/javascript'])
 let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
@@ -245,9 +247,9 @@ http.createServer(async(q,r)=>{
  const config=inference()
  try{const result=await generate('Return headline Connection ready',ac.signal,'Website',config)
  run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
- return send({tokens:result.tokens})}catch(e){if(e.status===429)throw e;fail('Model unavailable or busy',503)}
+ return send({tokens:result.tokens,fallback:result.fallback})}catch(e){if(e.status===429)throw e;fail('Model unavailable or busy',503)}
  }
- if(a==='home')return send({verification:addresses.state(uid,token),maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
+ if(a==='home')return send({verification:addresses.state(uid,token),maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,fallback:configuration()?.fallback||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
  if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens,coalesce(scans,0) scans,coalesce(requests,0) requests FROM users LEFT JOIN usage ON owner=id AND period=?',periodKey),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT id,owner,message,closed FROM tickets LEFT JOIN resolutions ON ticket=id ORDER BY id DESC LIMIT 100'),memory:Math.round(process.memoryUsage().rss/1048576),uptime:Math.round(process.uptime())})
  if(admin&&a==='maintenance'&&typeof b.enabled==='boolean'){
  run("INSERT OR REPLACE INTO settings VALUES('maintenance',?)",b.enabled?'on':'off')
@@ -271,6 +273,8 @@ http.createServer(async(q,r)=>{
  else if(a==='erase')fail()
  run('DELETE FROM sessions WHERE token=?',token);r.setHeader('Set-Cookie','sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict');return send({})}
  const fresh=a==='new'
+ const routing=fresh&&b.kind==='Auto'?selectProject(str(b.brief,1800)):null
+ if(routing)b.kind=routing.kind
  let p=fresh?{id:randomUUID(),name:str(b.name,70),kind:b.kind}:one('SELECT id,name,kind FROM projects WHERE id=? AND owner=?',str(b.id,40),uid)
  if(!p)fail('Unavailable',404)
  const latest=fresh?0:one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v
@@ -292,7 +296,7 @@ http.createServer(async(q,r)=>{
  run('UPDATE users SET tokens=tokens+? WHERE id=?',proposal.tokens,uid)
  event(uid,'local introduction suggestion')
  reviseIntro(source.files,proposal.copy)
- return send({headline:proposal.copy.headline,description:proposal.copy.description})
+ return send({headline:proposal.copy.headline,description:proposal.copy.description,fallback:proposal.fallback})
  }
  if(a==='export'){
  event(uid,'export');const x=snapshot(p,b.v||latest)
@@ -338,6 +342,7 @@ http.createServer(async(q,r)=>{
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
  if(fresh&&list().length>=plans[currentPlan(uid)])fail('Project limit reached')
  bindReview(result.report,policy,currentPolicy())
+ if(routing)result.report.selection=routing
  const report=seal({project:p.id,version:latest+1,...result.report},key)
  db.exec('BEGIN')
  try{

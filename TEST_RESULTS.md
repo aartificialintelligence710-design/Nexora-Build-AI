@@ -1,3 +1,6 @@
+## Routing and provider adapters
+39 of 39 Node tests and browser journeys passed with automatic project selection and aligned editor panes. The subsequent three provider tests passed for explicit local fallback, cancellation, hosted fallback refusal, vault binding and synthetic protocol fixtures. No live hosted request.
+
 ## Passport freshness and rechecks
 38 of 38 Node tests passed with no skips. Both Chrome and Edge journeys, Desk, Records and the original browser smoke test passed again. The Windows-only OS probe and Linux prerequisite check remain separate and incomplete. A visual inspection found a 12 px gap above the editor, now corrected with a layout assertion pending.
 
