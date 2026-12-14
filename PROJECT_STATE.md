@@ -1,3 +1,6 @@
+## Run journal and separated checks
+Server-recorded stage transitions now back the live studio. Account shows the ten most recent build outcomes. Primary review, patch proposal and independent confirmation run in separate workflow stages, each with measured timings. Next add product criteria, security assumptions and change analysis and rerun live tests.
+
 # 0.4 development · Desk
 Continues b8ac3e6 and ab63abd. Desk compiles an authenticated local Node/SQLite workflow app from a bounded description. The static studio preview stays inert. Only fixed first-party logic runs in contract checks. Production remains disabled. Next implement durable owner-scoped workflow progress and failure recovery.
 

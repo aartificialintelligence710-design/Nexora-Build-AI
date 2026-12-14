@@ -1,3 +1,6 @@
+## Journal and Guard changes
+14 of 14 focused Node tests passed across guard-regression.test.js, checks.test.js, runs.test.js and desk.test.js. Cases included authenticated cancellation with no version saved, cross-owner read/cancel denial, journal recovery without automatic replay, independent repair rollback, repeated review, and duplicate ID and fragment diagnostics.
+
 ## Desk development checkpoint
 Node 24 passed both desk.test.js tests. Chrome 159.0.8154.59 passed desk-browser.cjs and journeys.cjs with the new builder. A live synthetic Qwen run produced four custom furniture fields, three stages, Website and Records output and passed model-browser.cjs. The model chose text for quantity, prompting a new explicit type correction with a regression check. A follow-up live check is pending. The Windows isolation harness additionally ran five Desk kernel cases in its own disposable profile. Overall isolation still Incomplete due to the network timeout.
 

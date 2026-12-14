@@ -13,18 +13,37 @@ export async function worker(payload,timeout=5000,second=false){
  args.push(scripts[0])
  if(feed)args.push('--feed')
  const child=spawn(process.execPath,args,{env:{},windowsHide:true,stdio:['pipe','pipe','ignore']})
- const timer=setTimeout(()=>child.kill(),timeout)
+ let invalid=false
+ const interrupt=()=>{invalid=true;child.kill()}
+ const timer=setTimeout(interrupt,timeout)
  let output=''
  child.stdout.setEncoding('utf8')
- child.stdout.on('data',s=>{output+=s;if(output.length>450000)child.kill()})
+ child.stdout.on('data',s=>{if(invalid)return;output+=s;if(output.length>450000)interrupt()})
  child.stdin.on('error',()=>{})
  child.on('error',no)
- child.on('close',code=>{clearTimeout(timer);try{if(code!==0)throw Error();ok(JSON.parse(output))}catch{no(Error('Worker unavailable'))}})
+ child.on('close',code=>{clearTimeout(timer);try{if(invalid||code!==0)throw Error();ok(JSON.parse(output))}catch{no(Error('Worker unavailable'))}})
  child.stdin.end(JSON.stringify(payload))
  })}finally{active--}
 }
 export async function pipeline(files,kind,auto,runner=worker,verifyRunner=worker){
- const start=performance.now()
+ const scan=await inspectSource(files,kind,runner)
+ const proposal=await proposeRepair(scan,auto,runner)
+ return confirmRepair(proposal,verifyRunner)
+}
+export async function inspectSource(files,kind,runner=worker){
+ return runReview(files,kind,false,runner,performance.now())
+}
+export async function proposeRepair(scan,auto,runner=worker){
+ if(!auto||!scan.original['index.html']||!scan.report.originalHash)return scan
+ if(scan.report.tests.some(t=>t.name==='Independent markup checks'&&t.status==='Passed'))return scan
+ const candidate=await runReview(scan.original,scan.kind,true,runner,scan.start)
+ if(!candidate.report.originalHash){
+  scan.report.tests.push({name:'Repair worker',status:'Incomplete'})
+  return scan
+ }
+ return candidate
+}
+async function runReview(files,kind,auto,runner,start){
  const original=files
  let report
  try{
@@ -36,10 +55,13 @@ export async function pipeline(files,kind,auto,runner=worker,verifyRunner=worker
  }catch{
  report={sha256:hash(JSON.stringify(files)),verifiedAt:new Date().toISOString(),tool:'Guard unavailable',attempts:[],tests:[{name:'Isolated static review',status:'Incomplete'}],findings:[],limitations:'No worker result. Retry review before using this source.'}
  }
+ return {files,report,original,kind,start}
+}
+export async function confirmRepair({files,report,original,kind,start},verifyRunner=worker){
  const changes=report.attempts.filter(a=>a.accepted).flatMap(a=>a.changes)
  try{
  const extra=await verifyRunner({files,changes},5000,true)
- if(extra.sha256!==report.sha256)throw Error()
+ if(extra.sha256!==report.sha256||![extra.tests,extra.findings,extra.dependencies].every(Array.isArray))throw Error()
  if(changes.some(change=>!extra.tests.some(t=>t.name==='Rechecked repair · '+change&&t.status==='Passed')))throw Error()
  report.dependencies=extra.dependencies
  if(extra.feed)report.feed=extra.feed

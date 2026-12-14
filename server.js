@@ -13,6 +13,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {workflow} from './workflow.js'
+import {runJournal} from './runs.js'
 import {hash} from './engine.js'
 import {generate,configuration} from './provider.js'
 import {zip} from './zip.js'
@@ -20,6 +21,7 @@ const port=Number(process.env.PORT||3787),host='127.0.0.1:'+port
 const db=new DatabaseSync(process.env.DB||'studio.db')
 db.exec(readFileSync('schema.sql','utf8'))
 migrateLegacy(db)
+const journal=runJournal(db)
 const key=signingKey(process.env.DB===':memory:'),issuer=publicKey(key)
 const payments=process.env.STRIPE_TEST_SECRET?stripeSandbox(process.env.STRIPE_TEST_SECRET):null
 function currentPlan(uid){
@@ -137,6 +139,11 @@ http.createServer(async(q,r)=>{
  user.plan=currentPlan(uid)
  const ac=new AbortController()
  r.on('close',()=>ac.abort())
+ if(a==='runStatus'||a==='cancelRun'){
+ const id=str(b.job,36)
+ return send(a==='runStatus'?journal.status(uid,id):journal.cancel(uid,id))
+ }
+ if(a==='runs')return send(journal.recent(uid))
  const profile=one('SELECT provider,model,budget FROM profiles WHERE owner=?',uid)
  const usage=one('SELECT scans,requests FROM usage WHERE owner=? AND period=?',uid,periodKey)||{scans:0,requests:0}
  function inference(){
@@ -286,14 +293,16 @@ http.createServer(async(q,r)=>{
  const compile=(fresh||a==='rebuild')&&p.kind!=='Import'
  if(!compile)validate(files)
  if(usage.scans>=tiers.find(x=>x.plan===user.plan).scans)fail('Monthly review limit reached',429)
+ const job=journal.start(uid,b.job,p.kind,a,ac)
+ try{
  const config=compile&&b.ai===true?inference():null
  run('INSERT INTO usage(owner,period,scans) VALUES(?,?,1) ON CONFLICT(owner,period) DO UPDATE SET scans=scans+1',uid,periodKey)
  let result
  try{
- result=await workflow({files,kind:p.kind,name:p.name,brief,compile,config,ai:compile&&b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
+ result=await workflow({step:job.step,files,kind:p.kind,name:p.name,brief,compile,config,ai:compile&&b.ai===true,signal:ac.signal,validate,auto:a==='repair'||compile,previous:fresh?null:snapshot(p,latest).report})
  }catch(e){if(e.status)throw e;fail(compile&&b.ai?'Model or build unavailable. Retry without AI.':'Build interrupted',503)}
  files=result.files;tokens=result.tokens
- if(ac.signal.aborted)return
+ if(ac.signal.aborted)fail('Build cancelled',409)
  if(!admin&&one("SELECT value FROM settings WHERE name='maintenance'")?.value==='on')fail('Maintenance in progress',503)
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
@@ -304,8 +313,15 @@ http.createServer(async(q,r)=>{
  if(fresh)run('INSERT INTO projects VALUES(?,?,?,?)',p.id,uid,p.name,p.kind)
  event(uid,a+' / '+p.kind+' / '+report.gate)
  run('INSERT INTO versions VALUES(?,?,?,?,?)',p.id,latest+1,brief,JSON.stringify(files),JSON.stringify(report))
- run('UPDATE users SET tokens=tokens+? WHERE id=?',tokens,uid);db.exec('COMMIT')
+ run('UPDATE users SET tokens=tokens+? WHERE id=?',tokens,uid)
+ job.finish('Saved')
+ db.exec('COMMIT')
  }catch(e){db.exec('ROLLBACK');throw e}
  send({...snapshot(p,latest+1),watch:watches.status(p.id)})
+ }catch(e){
+ job.finish(ac.signal.aborted?'Cancelled':'Failed')
+ if(ac.signal.aborted)fail('Build cancelled',409)
+ throw e
+ }finally{job.release()}
  }catch(e){r.statusCode=e.status||400;send({error:e.status?e.message:'Request could not be processed'})}
 }).listen(port,'127.0.0.1',()=>console.log('Nexora http://'+host))

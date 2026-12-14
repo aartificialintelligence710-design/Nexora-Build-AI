@@ -18,7 +18,7 @@ let home,p,tab='Preview',busy=false,timer
 const go=x=>location.hash==='#'+x?run(route):location.hash=x
 const btn=(id,title,c='')=>`<button class="${c}" data-do="${id}">${title}</button>`
 const links=o=>Object.entries(o).map(([k,v])=>`<a class="${location.hash==='#'+k?'active':''}" href="#${k}">${v}</a>`).join('')
-const api=async(action,data={})=>{
+const request=async(action,data={})=>{
  const r=await fetch('/api',{signal:controller?.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})})
  if(!r.ok){
  const {error}=await r.json()
@@ -27,13 +27,47 @@ const api=async(action,data={})=>{
  }
  return action==='export'?r.blob():r.json()
 }
+let activeJob
+async function api(action,data={}){
+ if(!['new','rebuild','save','review','restore','repair','refine'].includes(action))return request(action,data)
+ const job=crypto.randomUUID()
+ activeJob=job
+ const box=document.createElement('aside')
+ box.className='live'
+ box.setAttribute('aria-label','Build progress')
+ box.innerHTML='<strong>Starting build</strong><progress max="13"></progress><small>Waiting for the first stage</small>'
+ $('#status').replaceChildren(box)
+ let wait
+ const poll=async()=>{
+  try{
+   const state=await request('runStatus',{job})
+   if(job!==activeJob)return
+   box.querySelector('strong').textContent=state.stage||'Starting build'
+   box.querySelector('progress').value=state.completed
+   box.querySelector('small').textContent=state.completed+' of 13 stages finished'
+  }catch{}
+  if(job===activeJob)wait=setTimeout(poll,1000)
+ }
+ wait=setTimeout(poll,180)
+ try{return await request(action,{...data,job})}finally{activeJob=null;clearTimeout(wait)}
+}
+function historyPanel(runs){
+ if(!runs.length)return ''
+ return '<article><h3>Recent builds</h3>'+runs.map(r=>'<div class="line"><strong>'+esc(r.kind)+' · '+esc(r.operation)+'</strong><div>'+esc(r.state)+' · '+r.completed+'/13 · '+esc(r.stage||'Setup')+'</div><small>'+esc(new Date(r.started).toLocaleString())+'</small></div>').join('')+'</article>'
+}
 async function run(fn){
  if(busy)return
  busy=true;controller=new AbortController();main.inert=true;msg('Working…')
  const delay=setTimeout(()=>{$('#cancel').hidden=false},1500)
  try{await fn();msg('')}catch(e){msg(e.message)}finally{clearTimeout(delay);$('#cancel').hidden=true;busy=false;main.inert=false}
 }
-$('#cancel').onclick=()=>controller?.abort()
+$('#cancel').onclick=async()=>{
+ const current=controller
+ if(activeJob){
+  try{await request('cancelRun',{job:activeJob});return}catch{}
+ }
+ current?.abort()
+}
 const theme=()=>document.documentElement.classList.toggle('dark',localStorage.theme==='dark')
 theme()
 $('#theme').onclick=()=>{localStorage.theme=localStorage.theme==='dark'?'light':'dark';theme()}
@@ -68,7 +102,7 @@ function builder(){
 }
 function blueprint(spec){
  if(!spec)return ''
- return '<section class="blueprint"><strong>'+esc(spec.entity)+' · '+esc(spec.scope)+'</strong><p>'+spec.stages.map(esc).join(' &nbsp; → &nbsp; ')+'</p><div class="row">'+spec.fields.map(f=>'<span class="chip">'+esc(f.label)+' · '+esc(f.type)+'</span>').join('')+'</div><small>Fields from '+esc(spec.decisions.fields)+' · Stages from '+esc(spec.decisions.stages)+'. See README.md in the ZIP for local setup. Use test data only.</small></section>'
+ return '<section class="blueprint"><strong>'+esc(spec.entity)+' · '+esc(spec.scope)+'</strong><p>'+spec.stages.map(esc).join(' &nbsp; → &nbsp; ')+'</p><div class="row">'+spec.fields.map(f=>'<span class="chip">'+esc(f.label)+' · '+esc(f.type)+'</span>').join('')+'</div><small>'+esc((spec.decisions.corrections||[]).map(c=>c.field+' adjusted from '+c.from+' to '+c.to+'. ').join(''))+'Fields from '+esc(spec.decisions.fields)+' · Stages from '+esc(spec.decisions.stages)+'. See README.md in the ZIP for local setup. Use test data only.</small></section>'
 }
 const art=`<svg class="stack" aria-hidden="true" viewBox="0 0 470 370" fill="none">
  <defs><linearGradient id="plate" x2="0.8" y2="1"><stop stop-color="#b4fff0"/><stop offset="1" stop-color="#51d6c5"/></linearGradient><linearGradient id="rim" x2="1" y2="0"><stop stop-color="#9678ff"/><stop offset=".5" stop-color="#644bda"/><stop offset="1" stop-color="#b9aeff"/></linearGradient>
@@ -118,7 +152,7 @@ async function route(){
  main.innerHTML='<article class="auth"><h2>Unlock operations</h2><p>Enter a fresh code from your authenticator for ten minutes of operator access.</p><form id="unlock"><label>Six-digit code<input type="text" name="code" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"></label><button class="primary">Verify</button></form></article>';return}
  if(page==='admin'&&home.admin){main.innerHTML=operations(home,await api('admin'));return}
  if(page==='account'){
- main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article>${billingPanel(home,await api('billing'))}<article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recovery code</h3><p>Save one code offline in case you forget your password. It expires after 90 days. A new code replaces the old one.</p><form id="issueCode"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><button>Issue single-use code</button></form><output id="codeOutput"></output></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
+ main.innerHTML=`<h1>Account</h1><div class="grid">${accountTools(home)}${historyPanel(await api('runs'))}<article><h3>${esc(home.user.email)}</h3><p>User ${home.user.id} · ${home.user.tokens} reported tokens</p><p>${esc(home.provider||'Local model')} · ${esc(home.model||'Disconnected')}</p>${home.model?btn('connection','Test connection'):''}<output id="connection"></output>${btn('logout','Sign out')} ${btn('erase','Delete account','warn')}</article>${billingPanel(home,await api('billing'))}<article><h3>Change password</h3><form id="password"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="next" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>Change and sign out everywhere</button></form></article><article><h3>Recovery code</h3><p>Save one code offline in case you forget your password. It expires after 90 days. A new code replaces the old one.</p><form id="issueCode"><label>Current password<input type="password" name="current" required autocomplete="current-password"></label><button>Issue single-use code</button></form><output id="codeOutput"></output></article><article><h3>Recent activity · UTC</h3>${home.events.map(x=>'<div class="line">'+esc(x.action)+'<small>'+esc(x.created)+'</small></div>').join('')}</article><article><h3>Contact local operator</h3><form id="support"><textarea name="message" aria-label="Message" required maxlength="1200"></textarea><button>Save ticket locally</button></form></article></div>`;return
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'

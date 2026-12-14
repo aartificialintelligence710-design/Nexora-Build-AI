@@ -14,7 +14,14 @@ if(changes.length){
  const header=source.split(/<\/head\s*>/i,1)[0]
  const attrs=tag=>Object.fromEntries([...tag.matchAll(/\s([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(m=>[m[1].toLowerCase(),m[2]??m[3]]))
  const meta=(header.match(/<meta\s+[^>]+>/gi)||[]).map(attrs)
+ const links=(source.match(/<a\b[^>]*>/ig)||[]).map(attrs).filter(a=>a.target?.toLowerCase()==='_blank')
  const rules={
+ 'UTF-8 declaration':meta.filter(t=>t.charset).length===1&&meta.some(t=>t.charset?.toLowerCase()==='utf-8')&&/<meta charset="utf-8">/i.test(Buffer.from(files['index.html']).subarray(0,1024).toString()),
+ 'Page title':(header.match(/<title\b/gi)||[]).length===1&&!!header.match(/<title>([^<]+)<\/title>/i)?.[1].trim(),
+ 'New window link policy':links.length>0&&links.every(a=>{
+ const rel=new Set((a.rel||'').toLowerCase().split(/\s+/))
+ return rel.has('noopener')&&rel.has('noreferrer')&&!rel.has('opener')
+ }),
  'Language':!!attrs(header.match(/<html\s+[^>]+>/i)?.[0]||'').lang,
  'Viewport':meta.some(t=>t.name==='viewport'&&t.content?.split(',').some(v=>v.trim()==='width=device-width')),
  'Referrer policy':meta.some(t=>t.name==='referrer'&&t.content==='no-referrer'),
@@ -50,6 +57,12 @@ for(const [file,text] of Object.entries(files)){
  if(/\.html$/i.test(file)){
  const tags=text.replace(/<!--[\s\S]*?-->/g,'').match(/<[a-z][^>]*>/gi)||[]
  const named=tags.filter(t=>/^<img\b/i.test(t)).every(t=>/\salt\s*=\s*["']/i.test(t))
+ const ids=tags.flatMap(tag=>[...tag.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]))
+ const anchors=tags.filter(t=>/^<a\s/i.test(t)).map(t=>t.match(/\shref\s*=\s*["']#([^"']+)["']/i)?.[1]).filter(Boolean)
+ check(file+' unique element IDs',new Set(ids).size===ids.length?'Passed':'Failed')
+ check(file+' fragment destinations',anchors.every(id=>ids.includes(id))?'Passed':'Failed')
+ if(new Set(ids).size!==ids.length)flag('Duplicate element ID','Controls and labels may refer to the wrong element.','Give each element a unique ID and update references.')
+ if(anchors.some(id=>!ids.includes(id)))flag('Unresolved fragment link','An in-page link has no matching element.','Check the target ID and link text.')
  check(file+' image alt attributes',named?'Passed':'Failed')
  if(!named)flag('Image without alt attribute','Readers may miss the image meaning.','Describe informative images, or mark decorative ones with empty alt text.')
  if(tags.some(t=>/\son[a-z]+\s*=/i.test(t)))flag('Inline event handler','Inline scripts complicate strict content policies.','Bind events from reviewed script files.')

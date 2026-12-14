@@ -48,3 +48,10 @@ CREATE TABLE IF NOT EXISTS recovery(
  owner INTEGER PRIMARY KEY REFERENCES users ON DELETE CASCADE,
  digest TEXT NOT NULL,expires INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS build_runs(
+ owner INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+ id TEXT NOT NULL,kind TEXT NOT NULL,operation TEXT NOT NULL,
+ state TEXT NOT NULL CHECK(state IN ('Running','Saved','Failed','Cancelled','Interrupted')),
+ started INTEGER NOT NULL,finished INTEGER,stage TEXT,completed INTEGER NOT NULL DEFAULT 0,
+ steps TEXT NOT NULL DEFAULT '[]',PRIMARY KEY(owner,id)
+);

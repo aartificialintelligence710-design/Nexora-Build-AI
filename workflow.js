@@ -1,5 +1,5 @@
 import {build,gate,hash} from './engine.js'
-import {pipeline} from './pipeline.js'
+import {inspectSource,proposeRepair,confirmRepair} from './pipeline.js'
 import {sandbox} from './sandbox.js'
 import {generate} from './provider.js'
 import {normalize,schema} from './records.js'
@@ -60,20 +60,25 @@ const stages=[
  return c.files['start.cjs']?'Node entry included':'No Node entry'
  }],
  ['Guard',async c=>{
- const result=await pipeline(c.files,c.kind,c.auto)
+ c.scan=await inspectSource(c.files,c.kind)
+ return c.scan.report.tool+' / '+c.scan.report.findings.length+' flagged before repair'
+ }],
+ ['Repair review',async c=>{
+ c.proposal=await proposeRepair(c.scan,c.auto)
+ c.validate(c.proposal.files)
+ const accepted=c.proposal.report.attempts.filter(x=>x.accepted)
+ if(accepted.length&&accepted.at(-1).sha256!==c.proposal.report.sha256)throw Error('Repair mismatch')
+ return accepted.length+' proposed / '+c.proposal.report.attempts.length+' attempted'
+ }],
+ ['Verification',async c=>{
+ const result=await confirmRepair(c.proposal)
  c.files=result.files;c.report=result.report
  c.validate(c.files)
- return c.report.tool+' / '+c.report.findings.length+' flagged'
- }],
- ['Repair review',c=>{
- const accepted=c.report.attempts.filter(x=>x.accepted)
- if(accepted.length&&accepted.at(-1).sha256!==c.report.sha256)throw Error('Repair mismatch')
- return accepted.length+' accepted / '+c.report.attempts.length+' attempted'
- }],
- ['Verification',c=>{
+ c.report.beforeRepair={count:c.scan.report.findings.length,sha256:c.scan.report.sha256}
  const verified=c.report.sha256===hash(JSON.stringify(c.files))&&!!c.report.originalHash
  c.report.tests.push({name:'Snapshot matches review',status:verified?'Passed':'Incomplete'})
- return verified?'Digest matches reviewed snapshot':'Review unavailable'
+ const checked=c.report.tests.some(x=>x.name==='Second static pass · digest'&&x.status==='Passed')
+ return verified&&checked?'Two digests match / '+c.report.attempts.filter(t=>t.accepted).length+' confirmed repairs':'Review incomplete'
  }],
  ['QA',async c=>{
  const acceptance=[]
@@ -138,9 +143,11 @@ export async function workflow(input){
  const c={...input,tokens:0,copy:{}},activity=[],timings=[]
  for(const [name,stage] of stages){
  if(c.signal?.aborted)throw Error('Cancelled')
+ c.step?.(name)
  const started=performance.now()
  const note=await stage(c)
  timings.push({name,ms:Math.round((performance.now()-started)*100)/100})
+ c.step?.(name,timings.at(-1).ms)
  activity.push([name,note])
  }
  c.report.activity=activity
