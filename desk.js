@@ -4,6 +4,16 @@ import {hash} from './engine.js'
 import {worker} from './pipeline.js'
 
 export const backend=()=>'// Node 24 · local use only. Run in a new folder for each schema.\n('+serveDesk.toString()+')(require,'+openDesk.toString()+')'
+// Retain the ability to recheck the first-party API after a presentation-only
+// edit. A signed previous compiler decision must bind the exact definition.
+export function retainedDefinition(files,previous){
+ const text=files['definition.json']
+ if(!text||!previous?.blueprint?.definitionDigest||previous.blueprint.definitionDigest!==hash(text)||files['start.cjs']!==backend())return
+ try{
+  const spec=JSON.parse(text)
+  if(JSON.stringify(spec,null,2)===text)return spec
+ }catch{}
+}
 export async function windowsContract(files,spec){
  if(process.env.NEXORA_DESK_WINDOWS!=='1'||process.platform!=='win32'||!spec||files['start.cjs']!==backend()||files['definition.json']!==JSON.stringify(spec,null,2))return 'Incomplete'
  try{

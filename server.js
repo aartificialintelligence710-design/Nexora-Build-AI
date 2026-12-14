@@ -15,6 +15,7 @@ import {promisify} from 'node:util'
 import {workflow} from './workflow.js'
 import {runJournal} from './runs.js'
 import {relay,verification} from './verification.js'
+import {bindReview,currentPolicy,freshness} from './freshness.js'
 import {hash} from './engine.js'
 import {generate,configuration} from './provider.js'
 import {zip} from './zip.js'
@@ -39,7 +40,7 @@ function event(owner,action){
  run('DELETE FROM events WHERE owner=? AND id NOT IN (SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 250)',owner,owner)
 }
 const fail=(message='Invalid request',status=400)=>{throw {message,status}}
-const watches=monitor(db,issuer,event)
+const watches=monitor(db,issuer,event,report=>freshness(report,currentPolicy()))
 watches.schedule()
 const str=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max?s.trim():fail()
 function billing(){
@@ -61,7 +62,8 @@ function snapshot(p,version){
  const files=JSON.parse(x.files),report=JSON.parse(x.report)
  const integrity=authentic(report,files,issuer,p.id,x.v)?'Signature verified':historical(db,x)?'Legacy unsigned snapshot':'Signature mismatch'
  if(integrity==='Signature mismatch')fail('Passport or source changed. Recover from a verified backup.',409)
- return {...p,v:x.v,brief:x.brief,files,report,integrity,history:all('SELECT v,brief FROM versions WHERE project=? ORDER BY v DESC',p.id)}
+ const outdated=freshness(report,currentPolicy())
+ return {...p,v:x.v,brief:x.brief,files,report,integrity,outdated,history:all('SELECT v,brief FROM versions WHERE project=? ORDER BY v DESC',p.id)}
 }
 http.createServer(async(q,r)=>{
  r.setHeader('Content-Type','application/json')
@@ -323,6 +325,7 @@ http.createServer(async(q,r)=>{
  const job=journal.start(uid,b.job,p.kind,a,ac)
  try{
  const config=compile&&b.ai===true?inference():null
+ const policy=currentPolicy()
  run('INSERT INTO usage(owner,period,scans) VALUES(?,?,1) ON CONFLICT(owner,period) DO UPDATE SET scans=scans+1',uid,periodKey)
  let result
  try{
@@ -334,6 +337,7 @@ http.createServer(async(q,r)=>{
  if(!one('SELECT token FROM sessions WHERE owner=? AND token=? AND expires>?',uid,token,Date.now()))fail('Session expired',401)
  if(!fresh&&one('SELECT max(v) AS v FROM versions WHERE project=?',p.id).v!==latest)fail('Project changed. Reload before editing.',409)
  if(fresh&&list().length>=plans[currentPlan(uid)])fail('Project limit reached')
+ bindReview(result.report,policy,currentPolicy())
  const report=seal({project:p.id,version:latest+1,...result.report},key)
  db.exec('BEGIN')
  try{

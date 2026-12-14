@@ -7,7 +7,7 @@ import {normalize,schema} from './records.js'
 import {zip} from './zip.js'
 import {unpack} from './archive.js'
 import {planDesk} from './desk-spec.js'
-import {frontend,backend as deskBackend,deskChecks,windowsContract} from './desk.js'
+import {frontend,backend as deskBackend,deskChecks,windowsContract,retainedDefinition} from './desk.js'
 import {gzipSync} from 'node:zlib'
 import {requirements,architecture,assess,compareReview,measures} from './planning.js'
 
@@ -24,6 +24,7 @@ const stages=[
  c.dynamic=['Tasks','Records'].includes(c.kind)
  c.desk=c.kind==='Desk'
  if(c.desk&&c.compile)c.spec=planDesk(c.name,c.brief,c.design)
+ if(c.desk&&!c.compile)c.spec=retainedDefinition(c.files,c.previous)
  c.required=c.kind==='Import'?[]:['index.html','style.css',...(c.dynamic?['start.cjs','app.js']:c.kind==='PWA'?['app.js','sw.js','manifest.webmanifest','icon.svg']:[])]
  if(c.desk)c.required.push('app.js','start.cjs','definition.json','README.md')
  return c.kind+' / '+(c.revise?'reviewed introduction':c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')+(c.spec?' / '+c.spec.stages.length+' workflow stages':'')
@@ -58,7 +59,7 @@ const stages=[
  return Object.keys(c.files).length+' source files before backend assembly'
  }],
  ['Backend',c=>{
- if(c.spec)c.backend=deskBackend()
+ if(c.compile&&c.spec)c.backend=deskBackend()
  if(c.backend)c.files['start.cjs']=c.backend
  c.validate(c.files)
  c.missing=c.required.filter(f=>!c.files[f]?.trim())
@@ -111,7 +112,7 @@ const stages=[
  c.report.tests.push(...cases)
  c.report.tests.push({name:'Desk API contract · disposable Windows profile',status:await windowsContract(c.files,c.spec)})
  c.report.limitations+=' Desk kernel checks cover only the first-party API logic using disposable SQLite. Transport, browser and runtime evidence are separate.'
- if(c.spec)c.report.blueprint={entity:c.spec.entity,fields:c.spec.fields,stages:c.spec.stages,decisions:c.spec.decisions,scope:'Private board per account',tables:['members','sessions','items','timeline'],risks:['Local HTTP','Unencrypted SQLite','No email recovery']}
+ if(c.spec)c.report.blueprint={definitionDigest:hash(c.files['definition.json']),entity:c.spec.entity,fields:c.spec.fields,stages:c.spec.stages,decisions:c.spec.decisions,scope:'Private board per account',tables:['members','sessions','items','timeline'],risks:['Local HTTP','Unencrypted SQLite','No email recovery']}
  }
  if(c.required.length)c.report.tests.push({name:'Required project files',status:c.missing.length?'Failed':'Passed'})
  if(c.compile&&c.report.originalHash){

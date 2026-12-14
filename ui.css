@@ -71,7 +71,7 @@ input,select,textarea{background:var(--bg)}#filter{max-width:225px;background:va
 .tabs{gap:3px;border-bottom:1px solid var(--line);margin-bottom:16px}.tabs button{background:transparent;border:none;color:var(--sub);border-radius:0;border-bottom:3px solid transparent}
 .tabs button.primary{color:var(--blue);border-color:var(--blue)}
 #change{margin:20px 0 8px}#change input{flex:1 1 250px}#panel iframe{margin-top:22px}
-#panel .split iframe{margin-top:0}
+#panel .split iframe,#panel .split #code{margin-top:0;display:block}
 #intro{margin:18px 0;border-color:var(--blue)}
 #code{margin-top:12px;background:#11162b;color:#dcf1ff;tab-size:2}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:20px 0}

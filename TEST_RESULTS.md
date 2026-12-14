@@ -1,3 +1,6 @@
+## Passport freshness and rechecks
+38 of 38 Node tests passed with no skips. Both Chrome and Edge journeys, Desk, Records and the original browser smoke test passed again. The Windows-only OS probe and Linux prerequisite check remain separate and incomplete. A visual inspection found a 12 px gap above the editor, now corrected with a layout assertion pending.
+
 ## Live draft and local introduction review
 36 of 36 Node tests passed. browser.cjs, journeys.cjs, records-browser.cjs and desk-browser.cjs passed, including Chrome and Edge journeys at 320, 375, 768 and 1366 px. The updated Chrome test confirmed that the inert unsaved preview discards scripts and link destinations. The full Qwen check passed with the furniture workflow, Website, Records and a Chrome edit. The small model wrote Peach for Pear. Review corrected this before a new snapshot was committed. No semantic accuracy guarantee.
 

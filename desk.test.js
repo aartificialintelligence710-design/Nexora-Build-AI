@@ -12,6 +12,15 @@ test('compiled Desk runs separate acceptance worker, edited source remains inert
  assert.equal(report.tests.filter(t=>t.name.startsWith('Desk kernel · ')&&t.status==='Passed').length,5,JSON.stringify(report.tests))
  assert.equal(report.findings.length,0,JSON.stringify(report.findings))
  assert.equal(report.activity.length,13)
+ const input={name:'Makers',brief:'recheck',kind:'Desk',validate:()=>{},previous:report}
+ const rechecked=await workflow({...input,files:{...files,'style.css':files['style.css']+'\n'}})
+ assert.equal(rechecked.report.tests.filter(t=>t.name.startsWith('Desk kernel · ')&&t.status==='Passed').length,5)
+ const changed=await workflow({...input,files:{...files,'start.cjs':'throw Error("inert")'}})
+ assert.equal(changed.files['start.cjs'],'throw Error("inert")')
+ assert.equal(changed.report.blueprint,undefined)
+ assert.ok(changed.report.tests.some(t=>t.name==='Desk kernel contract'&&t.status==='Incomplete'))
+ const changedDefinition=await workflow({...input,files:{...files,'definition.json':files['definition.json']+' '}})
+ assert.equal(changedDefinition.report.blueprint,undefined)
  assert.equal((await deskChecks({...files,'start.cjs':'throw Error()'},JSON.parse(files['definition.json'])))[0].status,'Incomplete')
 })
 test('explicit requirements override model guesses and default profiles',async()=>{

@@ -65,6 +65,7 @@ const root='http://127.0.0.1:3896'
  assert.equal(await frame.locator('script').count(),0)
  assert.equal(await frame.locator('[href]').count(),0)
  assert.equal(await page.locator('iframe').getAttribute('sandbox'),'')
+ assert.equal((await page.locator('iframe').boundingBox()).y,(await page.locator('#code').boundingBox()).y)
  await fit()
  await page.fill('#code',original+'<!-- edited -->')
  await page.selectOption('#file','style.css')

@@ -4,6 +4,7 @@ import {createPublicKey} from 'node:crypto'
 import {authentic} from './evidence.js'
 import {unpack} from './archive.js'
 import {hash} from './engine.js'
+import {freshness,currentPolicy} from './freshness.js'
 
 const read=(path,max)=>{
  const info=statSync(path)
@@ -21,6 +22,8 @@ try{
  if(!authentic(report,files,issuer,report.project,report.version))throw Error()
  console.log('Verified local signature and source digest for project',report.project,'version',report.version)
  console.log('Recorded deployment gate',report.gate,'at',report.verifiedAt)
+ const reason=freshness(report,currentPolicy())
+ console.log(reason?'Review required · '+reason:'Recorded review window ends '+new Date(report.policy.expires).toISOString())
  console.log('This does not rerun tests or authorize deployment.')
 }catch{
  console.error('Cannot verify. Use node verify-passport.js passport.json project.zip trusted-public.pem')

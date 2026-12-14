@@ -1,7 +1,7 @@
 import {authentic} from './evidence.js'
 
 // Local-only integrity monitoring. No source evaluation, URL fetch or external notifications.
-export function monitor(db,issuer,event){
+export function monitor(db,issuer,event,assess=()=>null){
  const due=db.prepare('SELECT w.project,p.owner FROM watches w JOIN projects p ON p.id=w.project WHERE due<=? ORDER BY due LIMIT 1')
  const latest=db.prepare('SELECT v,files,report FROM versions WHERE project=? ORDER BY v DESC LIMIT 1')
  const set=db.prepare('UPDATE watches SET checked=?,version=?,result=?,due=? WHERE project=?')
@@ -18,8 +18,12 @@ export function monitor(db,issuer,event){
  const report=JSON.parse(row.report)
  if(!authentic(report,JSON.parse(row.files),issuer,project,row.v))result='Unsigned or mismatched evidence'
  else if(report.tool==='Guard unavailable'||!report.originalHash)result='Review incomplete'
+ else {
+ const reason=assess(report)
+ if(reason)result='Signature verified · recheck required · '+reason
  else if(report.findings.length||report.tests.some(t=>t.status==='Failed'))result='Signature verified · inspect flagged evidence'
  else result='Signature verified · production blocked'
+ }
  }catch{}
  const previous=get.get(project)
  set.run(now,row?.v??null,result,now+3600000,project)

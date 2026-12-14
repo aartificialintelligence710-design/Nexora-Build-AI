@@ -1,3 +1,6 @@
+## Passport review window
+Signed evidence includes a review environment fingerprint and seven-day validity window. The server preserves old reports and shows recheck notices. Rechecks can reassess a trusted Desk kernel after a presentation-only edit when the signed prior definition and backend match. Keep the production gate closed.
+
 ## Draft preview and local edits
 The editor shows an inert draft alongside the source. Local introduction suggestions now need review and can be edited or discarded. New generated website styles use domain-specific CSS without remote assets. See TEST_RESULTS.md for the last complete test. Next bind reports to review policy and advisory changes.
 
