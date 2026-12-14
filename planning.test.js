@@ -3,6 +3,16 @@ import assert from 'node:assert/strict'
 import {workflow} from './workflow.js'
 import {planDesk} from './desk-spec.js'
 import {selectProject} from './routing.js'
+import {copyWarnings} from './planning.js'
+import {normalize} from './records.js'
+test('potentially truncated and mixed-language model copy requests review without changing the content',()=>{
+ const text='Beginner Pottery Classes: Learn to Create Your Own Unique W再'
+ const data=normalize({headline:text,items:['Studio','studio','Contact']})
+ assert.ok(copyWarnings(data,'pottery classes').some(s=>s.includes('language')))
+ assert.ok(copyWarnings(data,'pottery classes').some(s=>s.includes('repeated')))
+ assert.equal(data.headline,text)
+ assert.deepEqual(copyWarnings(normalize({headline:'مقامی باغ'}),'مقامی باغ'),[])
+})
 test('automatic selection prioritizes private workflows and stays within supported project types',()=>{
  for(const [brief,expected] of [['A public coffee shop','Website'],['Installable guide','PWA'],['Device inventory','Records'],['Daily tasks','Tasks'],['Inventory with separate logins and private accounts','Desk'],['Move orders from quote to delivery to paid','Desk']]){
   assert.equal(selectProject(brief).kind,expected)

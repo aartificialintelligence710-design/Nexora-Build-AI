@@ -23,6 +23,16 @@ export function requirements(brief,kind){
  const audience=/client|agency|freelanc/i.test(brief)?'Client services':/school|student|classroom/i.test(brief)?'Education':/customer|sales|shop|order|inventory/i.test(brief)?'Retail and operations':kind==='Website'||kind==='PWA'?'Visitors':'Local operators'
  return {audience,unsupported,criteria:expectations[kind]||[]}
 }
+// Review signals for small-model text. Do not silently replace names or
+// remove intentional multilingual content.
+export function copyWarnings(copy,brief){
+ const notes=[]
+ const values=[copy.headline,copy.description,...copy.items,...copy.details].filter(Boolean)
+ if(copy.headline.length>=60||copy.description.length>=140)notes.push('Check for cut-off words in the heading or introduction.')
+ if(!/\p{Script=Han}/u.test(brief)&&values.some(s=>/[a-z]\p{Script=Han}/iu.test(s)))notes.push('Check unexpected language changes in the generated wording.')
+ if(new Set(copy.items.filter(Boolean).map(x=>x.toLowerCase())).size<copy.items.filter(Boolean).length)notes.push('Review repeated section names.')
+ return notes
+}
 export function architecture(kind){
  if(kind==='Desk')return {
   boundary:'Separate board per account, one local database',

@@ -9,7 +9,7 @@ import {unpack} from './archive.js'
 import {planDesk} from './desk-spec.js'
 import {frontend,backend as deskBackend,deskChecks,windowsContract,retainedDefinition} from './desk.js'
 import {gzipSync} from 'node:zlib'
-import {requirements,architecture,assess,compareReview,measures} from './planning.js'
+import {requirements,architecture,assess,compareReview,measures,copyWarnings} from './planning.js'
 
 // Constrained, deterministic specialists with one optional inference step.
 // Context is per-request. No source files are passed to the model.
@@ -18,8 +18,10 @@ const stages=[
  if(c.compile)c.plan=requirements(c.brief,c.kind)
  else if(c.previous?.product)c.plan={...c.previous.product,criteria:c.previous.product.criteria.map(t=>t.name)}
  if(c.compile&&c.ai){
- const {copy,tokens}=await generate(c.brief,c.signal,c.kind,c.config)
+ const {copy,tokens,fallback}=await generate(c.brief,c.signal,c.kind,c.config)
+ c.fallback=fallback
  c.copy=normalize(copy);c.design=copy;c.tokens=tokens
+ c.copyWarnings=copyWarnings(c.copy,c.brief)
  }
  c.dynamic=['Tasks','Records'].includes(c.kind)
  c.desk=c.kind==='Desk'
@@ -27,7 +29,7 @@ const stages=[
  if(c.desk&&!c.compile)c.spec=retainedDefinition(c.files,c.previous)
  c.required=c.kind==='Import'?[]:['index.html','style.css',...(c.dynamic?['start.cjs','app.js']:c.kind==='PWA'?['app.js','sw.js','manifest.webmanifest','icon.svg']:[])]
  if(c.desk)c.required.push('app.js','start.cjs','definition.json','README.md')
- return c.kind+' / '+(c.revise?'reviewed introduction':c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')+(c.spec?' / '+c.spec.stages.length+' workflow stages':'')
+ return c.kind+' / '+(c.revise?'reviewed introduction':c.compile?(c.ai?c.config?.provider||'local model':'template'):'source review')+(c.fallback?' → fallback '+c.fallback:'')+(c.spec?' / '+c.spec.stages.length+' workflow stages':'')
  }],
  ['Architecture',c=>{
  c.arch=architecture(c.kind)
@@ -122,6 +124,10 @@ const stages=[
  const status=c.container?await sandbox(c.files,c.kind,process.env.QA_IMAGE,{name:c.name,brief:c.brief,copy:c.copy}):'Not applicable'
  c.report.tests.push({name:'Disposable container API fixture',status})
  assess(c.report,c.plan)
+ if(c.copyWarnings?.length){
+ c.report.copyWarnings=c.copyWarnings
+ c.report.tests.push({name:'Generated wording review',status:'Incomplete'})
+ }
  return (c.desk?'Desk kernel / '+c.report.tests.filter(x=>x.name.startsWith('Desk kernel')&&x.status==='Passed').length+' checks passed':'Container fixture / '+status)+(c.missing.length?' / missing '+c.missing.join(', '):'')
  }],
  ['Performance',c=>{
