@@ -1,7 +1,7 @@
 import {readFileSync,statSync} from 'node:fs'
 import {hash} from './engine.js'
 
-const modules=['engine.js','design.js','records.js','desk-frontend.js','desk-spec.js','refine.js','review.js','worker.js','verify-worker.js','advisories.js','pipeline.js','workflow.js','planning.js','routing.js','desk.js','desk-runtime.js','desk-qa.js','desk-check.js','sandbox.js','windows/Contain.cs','windows/worker.js','freshness.js','server.js','evidence.js','paths.js','archive.js','zip.js']
+const modules=['changes.js','coding-model.js','specialists.js','coding-briefs.js','coding-api.js','cloud.js','engine.js','design.js','records.js','desk-frontend.js','desk-spec.js','refine.js','review.js','worker.js','verify-worker.js','advisories.js','pipeline.js','workflow.js','planning.js','routing.js','desk.js','desk-runtime.js','desk-qa.js','desk-check.js','sandbox.js','windows/Contain.cs','windows/worker.js','freshness.js','server.js','evidence.js','paths.js','archive.js','zip.js']
 function rules(){
  return hash(JSON.stringify(modules.map(file=>hash(readFileSync(new URL(file,import.meta.url))))))
 }

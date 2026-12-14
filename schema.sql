@@ -66,3 +66,11 @@ CREATE TABLE IF NOT EXISTS build_runs(
  started INTEGER NOT NULL,finished INTEGER,stage TEXT,completed INTEGER NOT NULL DEFAULT 0,
  steps TEXT NOT NULL DEFAULT '[]',PRIMARY KEY(owner,id)
 );
+CREATE TABLE IF NOT EXISTS source_drafts(
+ id TEXT PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+ project TEXT NOT NULL,base INTEGER NOT NULL,name TEXT NOT NULL,brief TEXT NOT NULL,
+ files TEXT NOT NULL,report TEXT NOT NULL,expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS draft_owner ON source_drafts(owner,expires);
+CREATE TRIGGER IF NOT EXISTS discard_project_drafts AFTER DELETE ON projects
+ BEGIN DELETE FROM source_drafts WHERE project=OLD.id; END;

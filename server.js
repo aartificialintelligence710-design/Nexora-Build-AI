@@ -13,6 +13,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {workflow} from './workflow.js'
+import {codeActions,codingAPI,codingOptions,draftsFor} from './coding-api.js'
 import {selectProject} from './routing.js'
 import {runJournal} from './runs.js'
 import {relay,verification} from './verification.js'
@@ -52,6 +53,7 @@ const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/j
 pages.set('/operations.js',['operations.js','text/javascript'])
 pages.set('/paths.js',['paths.js','text/javascript'])
 pages.set('/routing.js',['routing.js','text/javascript'])
+for(const file of ['source-ui.js','projection.js'])pages.set('/'+file,[file,'text/javascript'])
 let period=0,count=0,auth=0
 function validate(files){
  if(!files||typeof files!=='object'||Array.isArray(files)||!Object.keys(files).length||Object.keys(files).length>25||Buffer.byteLength(JSON.stringify(files))>150000)fail('Use 1–25 text files under 150 KB total')
@@ -188,6 +190,7 @@ http.createServer(async(q,r)=>{
  return send({})
  }
  const list=()=>all('SELECT id,name,kind,max(v) AS v FROM projects JOIN versions ON project=id WHERE owner=? GROUP BY id ORDER BY projects.rowid DESC',uid)
+ if(codeActions.includes(a))return send(await codingAPI({db,one,run,all,uid,token,profile,admin,b,ac,journal,event,snapshot,key,issuer,str,fail,billing,currentPlan,periodKey,validate}))
  if(a==='billing'){
  const orders=all("SELECT id,plan,cents,state,expires FROM orders WHERE owner=? ORDER BY rowid DESC LIMIT 50",uid)
  return send({sandbox:!!payments,orders})
@@ -249,7 +252,7 @@ http.createServer(async(q,r)=>{
  run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
  return send({tokens:result.tokens,fallback:result.fallback})}catch(e){if(e.status===429)throw e;fail('Model unavailable or busy',503)}
  }
- if(a==='home')return send({verification:addresses.state(uid,token),maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,fallback:configuration()?.fallback||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
+ if(a==='home')return send({coding:codingOptions(profile),drafts:draftsFor(all,uid),verification:addresses.state(uid,token),maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,fallback:configuration()?.fallback||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
  if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens,coalesce(scans,0) scans,coalesce(requests,0) requests FROM users LEFT JOIN usage ON owner=id AND period=?',periodKey),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT id,owner,message,closed FROM tickets LEFT JOIN resolutions ON ticket=id ORDER BY id DESC LIMIT 100'),memory:Math.round(process.memoryUsage().rss/1048576),uptime:Math.round(process.uptime())})
  if(admin&&a==='maintenance'&&typeof b.enabled==='boolean'){
  run("INSERT OR REPLACE INTO settings VALUES('maintenance',?)",b.enabled?'on':'off')
@@ -286,6 +289,7 @@ http.createServer(async(q,r)=>{
  return send({watch:watches.status(p.id)})
  }
  if(a==='open')return send({...snapshot(p,b.v||latest),watch:watches.status(p.id)})
+ if(!fresh&&['rebuild','refine','rewrite','suggestIntro'].includes(a)&&snapshot(p,latest).report.source)fail('Use a source change for this version.',409)
  if(a==='suggestIntro'){
  if(maintenance&&!admin||p.kind==='Import'||b.v!==latest||!configuration()||b.cloud)fail('Local rewrite unavailable',409)
  const request=str(b.brief,500)

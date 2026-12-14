@@ -2,6 +2,7 @@ import {designSheet} from './design.js'
 import {normalize,schema,records} from './records.js'
 import {createHash} from 'node:crypto'
 import {Script} from 'node:vm'
+import * as vm from 'node:vm'
 export const hash=x=>createHash('sha256').update(x).digest('hex')
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export function build(name,brief,kind,copy={}){
@@ -71,7 +72,16 @@ export function inspect(files,kind){
  const findings=[],tests=[]
  const check=(name,ok)=>tests.push({name,status:ok?'Passed':'Failed'})
  for(const [file,s] of Object.entries(files)){
- if(/\.(js|cjs)$/.test(file))try{new Script(s);check(file+' syntax',true)}catch{check(file+' syntax',false)}
+ if(/\.(js|cjs|mjs)$/i.test(file)){
+ try{
+ if(/\.mjs$/i.test(file))new vm.SourceTextModule(s)
+ else try{new Script(s)}catch(e){
+ if(/\.cjs$/i.test(file)||!/\b(?:import|export|await)\b/.test(s))throw e
+ new vm.SourceTextModule(s)
+ }
+ check(file+' syntax',true)
+ }catch{check(file+' syntax',false)}
+ }
  if(file.endsWith('.json')||file.endsWith('.webmanifest'))try{JSON.parse(s);check(file+' JSON',true)}catch{check(file+' JSON',false)}
  for(const [i,line] of s.split('\n').entries()){
  const add=(severity,title,fix)=>findings.push({file,line:i+1,severity,title,fix,status:'Requires manual review'})
@@ -85,7 +95,7 @@ export function inspect(files,kind){
  check('Page title',/<title>[^<]+<\/title>/i.test(html))
  check('Mobile viewport',/name=["']viewport/.test(html))
  check('Local resources',[...html.matchAll(/(?:href|src)="([^"]+)"/g)].every(([,v])=>v.startsWith('#')?html.includes('id="'+v.slice(1)+'"'):Object.hasOwn(files,v.replace(/^\.\//,''))))
- }else if(kind!=='Import')check('Entry page',false)
+ }else if(!['Import','Source'].includes(kind))check('Entry page',false)
  check('Source under 100 KiB',Buffer.byteLength(JSON.stringify(files))<102400)
  for(const name of ['Dependency audit','Isolated browser QA','Production configuration','Independent security review'])tests.push({name,status:'Incomplete'})
  return {sha256:hash(JSON.stringify(files)),verifiedAt:new Date().toISOString(),tool:'Guard text rules 0.1 / Node '+process.version,findings,tests,gate:gate(tests,findings),limitations:'Static checks only. No certification. Invalid after source, runtime or configuration changes.'}

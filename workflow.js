@@ -2,6 +2,7 @@ import {build,gate,hash} from './engine.js'
 import {inspectSource,proposeRepair,confirmRepair} from './pipeline.js'
 import {sandbox} from './sandbox.js'
 import {generate} from './provider.js'
+import {reviewSource} from './specialists.js'
 import {direction} from './design.js'
 import {normalize,schema} from './records.js'
 import {zip} from './zip.js'
@@ -167,6 +168,15 @@ const stages=[
  }]
 ]
 export async function workflow(input){
+ if(!input.compile&&(input.kind==='Source'||input.previous?.source)){
+  const name='Static source revalidation'
+  input.step?.(name)
+  const start=performance.now()
+  const result=await reviewSource(input.files,input.previous,{mode:'recheck',origin:input.previous?.sha256},input.auto)
+  input.step?.(name,Math.round(performance.now()-start))
+  input.validate(result.files)
+  return {...result,tokens:0}
+ }
  const c={...input,tokens:0,copy:{}},activity=[],timings=[]
  for(const [name,stage] of stages){
  if(c.signal?.aborted)throw Error('Cancelled')

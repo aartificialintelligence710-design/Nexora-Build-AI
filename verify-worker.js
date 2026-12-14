@@ -37,6 +37,19 @@ for(const [file,text] of Object.entries(files)){
  const flag=(title,impact,fix,line=1,severity='Medium')=>{
  if(findings.length<60)findings.push({file,line,title,impact,fix,severity,status:'Requires manual review'})
  }
+ if(/\.(?:[cm]?js|jsx|ts|tsx|py|sql)$/i.test(file)){
+ const rules=[
+  [/\b(?:rejectUnauthorized|verify_ssl|check_hostname)\s*[:=]\s*(?:false|False)\b/,'Transport verification disabled','Peer identity may be unverified.','Keep certificate and hostname checks enabled.'],
+  [/\b(?:localStorage|sessionStorage)\.setItem\s*\(\s*['"][^'"]*(?:token|password|secret|session)/i,'Sensitive browser storage','Page scripts may access credentials.','Use server-managed sessions with protected cookies.'],
+  [/\b(?:execSync|exec)\s*\(\s*(?:\x60[^\x60]*\$\{|["'][^"']+["']\s*\+)/,'Dynamic command construction','Untrusted input could affect a process.','Use a fixed program and validated arguments.'],
+  [/\b(?:SELECT|UPDATE|INSERT|DELETE)\b[^\n\x60]{0,240}\$\{(?:req|request|params|input|body)\b/i,'Request values in query text','Data can change the intended query.','Bind input as parameters.']
+ ]
+ const lines=text.split('\n')
+ for(const [pattern,title,impact,fix] of rules){
+ const index=lines.findIndex(line=>pattern.test(line))
+ if(index!==-1)flag(title,impact,fix,index+1,'High')
+ }
+ }
  if(/(^|\/)package\.json$/i.test(file)){
  manifest=true
  try{
@@ -57,6 +70,8 @@ for(const [file,text] of Object.entries(files)){
  if(/\.html$/i.test(file)){
  const tags=text.replace(/<!--[\s\S]*?-->/g,'').match(/<[a-z][^>]*>/gi)||[]
  const named=tags.filter(t=>/^<img\b/i.test(t)).every(t=>/\salt\s*=\s*["']/i.test(t))
+ if(tags.some(t=>/^<script\b/i.test(t)&&/\ssrc\s*=\s*["']?(?:https?:)?\/\//i.test(t)&&!/\sintegrity\s*=/i.test(t)))flag('Unpinned external script','Remote content can change after review.','Use a reviewed local dependency or verify integrity metadata.')
+ if(tags.some(t=>/^<form\b/i.test(t))&&tags.some(t=>/\stype\s*=\s*["']?password\b/i.test(t))&&!tags.some(t=>/^<form\b/i.test(t)&&/\smethod\s*=\s*["']?post/i.test(t))&&!Object.hasOwn(files,'start.cjs'))flag('Review password form submission','Default browser forms may submit fields in a URL.','Require a reviewed POST endpoint and validate it on the server.')
  const ids=tags.flatMap(tag=>[...tag.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]))
  const anchors=tags.filter(t=>/^<a\s/i.test(t)).map(t=>t.match(/\shref\s*=\s*["']#([^"']+)["']/i)?.[1]).filter(Boolean)
  check(file+' unique element IDs',new Set(ids).size===ids.length?'Passed':'Failed')
