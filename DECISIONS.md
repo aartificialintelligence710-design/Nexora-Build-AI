@@ -1,3 +1,11 @@
+# 2026-12-14 · separate model-generated files from templates
+
+- Keep the verified 0.4 compiler as an explicit lightweight option. Do not use it to rescue failed source generation.
+- Treat all coding responses as untrusted data. Restrict the editing scope and file budget without prescribing design, copy, page count or project architecture.
+- Sign review drafts before saving versions. Require human review of deletion and preserve rollback. Do not let a stale provider, policy or project overwrite a newer snapshot.
+- Keep the installed Qwen alias out of the advanced selector following six rejected coding responses. Permit configured coding models or manual JSON exchange. Document model evidence separately from adapter tests.
+- Use offline screenshots of passive reconstructed pages only. Keep real generated runtimes and publishing blocked. Use the same model for separately scoped specialist calls, with deterministic checks where model reasoning adds no assurance.
+
 ## Local evaluation
 
 The acceptance suite distinguishes compiler invariants, controlled browser journeys and variable model output. Record all three separately. Input lists take priority over model-added columns. Display warnings for unsupported scope in the exported page too. A two-account data test and same-account stale edit test cover different cases. The merge view intentionally requires an explicit field decision for competing edits and a second user action to save.

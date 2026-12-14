@@ -8,8 +8,9 @@ export function pending(home){
 }
 export function history(source){
  if(!source)return ''
- if(source.mode==='recheck')return '<p>Reviewed existing source again. See earlier versions for generation details.</p>'
- return `<div class="sourceNotes"><span class="chip">${esc(source.mode)} · ${source.calls} model requests</span>
+ const evidence=source.coverage?.length?'<h3>Requested capabilities</h3><small>Possible source matches only. Each behavior still needs verification.</small>'+source.coverage.map(c=>'<p class="'+(c.missing?'warn':'')+'">'+esc(c.name)+' · '+esc(c.missing?'No matching source identified':c.paths.join(', '))+'</p>').join(''):''
+ if(source.mode==='recheck')return '<p>Reviewed existing source again. See earlier versions for generation details.</p>'+evidence
+ return `<div class="sourceNotes">${evidence}<span class="chip">${esc(source.mode)} · ${source.calls} model requests</span>
  <p>${esc(source.model?[source.provider,source.model].join(' / '):'External submission')} · ${source.tokens} reported tokens</p>
  <h3>Proposed acceptance criteria</h3>${list(source.requirements.criteria)}
  <small>Unverified. Model statements and submitted notes are advisory.</small>

@@ -116,7 +116,7 @@ export async function codingAPI({db,one,run,all,uid,token,profile,admin,b,ac,jou
   const stage='Guard and independent static checks'
   job.step(stage)
   const time=performance.now()
-  const {report}=await reviewSource(next,original?.report,trace)
+  const {report}=await reviewSource(next,original?.report,trace,false,brief)
   job.step(stage,Math.round(performance.now()-time))
   session()
   if(base)source(project,base)

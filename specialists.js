@@ -8,6 +8,7 @@ import {unpack} from './archive.js'
 import {hash} from './engine.js'
 import {assignment} from './coding-briefs.js'
 import {capture,withBrowser,visualRegression} from './visual-review.js'
+import {coverage} from './changes.js'
 
 const goals={
  Frontend:'Develop original responsive components, navigation, accessible states and working controls. Integrate the API contracts.',
@@ -26,14 +27,20 @@ export function checkReview(report){
  if(report.findings.some(f=>f.title==='Possible embedded credential'))invalid('Possible embedded credential. Remove it before review.')
  if(report.tests.some(t=>/ (?:syntax|JSON)$/.test(t.name)&&t.status!=='Passed'))invalid('A JavaScript or JSON file did not parse.')
 }
-export async function reviewSource(files,previous,trace,auto=false){
+export async function reviewSource(files,previous,trace,auto=false,brief=''){
  validateSource(files)
  const {files:reviewed,report}=await pipeline(files,'Source',auto)
  checkReview(report)
  const structure=inspectStructure(reviewed)
  report.tests.push(...structure.tests)
  delete structure.tests
- report.source={...trace,structure}
+ const requested=[brief,...(trace.requirements?.criteria||[])].join('\n')
+ const leads=coverage(reviewed,requested,previous)
+ report.source={...trace,structure,coverage:leads}
+ for(const item of leads)report.tests.push({name:item.name+(item.missing?' · no matching source identified':' · behavior unverified'),status:'Incomplete'})
+ for(const file of Object.keys(reviewed)){
+  if(/\.(?:tsx?|jsx|sql|py|yaml|yml|svg)$/i.test(file))report.tests.push({name:file+' · language validation',status:'Incomplete'})
+ }
  report.tool+=' · static source review'
  report.limitations='Untrusted source. Only bounded text and syntax checks ran. The generated software, build, tests and dependencies have not been executed. Independent runtime and visual verification are outstanding.'
  report.tests.push({name:'Generated tests executed',status:'Incomplete'},{name:'Visual acceptance review',status:'Incomplete'})
@@ -43,6 +50,7 @@ export async function reviewSource(files,previous,trace,auto=false){
  report.export={bytes:archive.length,sha256:hash(archive)}
  report.tests.push({name:'ZIP source round trip',status:'Passed'})
  report.change=compareReview(report,previous)
+ if(report.change)for(const item of leads)if(item.lost)report.change.regressions.push(item.name+' · previously detected source absent')
  report.blockers=report.tests.filter(t=>!['Passed','Not applicable'].includes(t.status)).map(t=>t.name)
  for(const issue of report.findings)if(['Critical','High'].includes(issue.severity))report.blockers.push(issue.file+' · '+issue.title)
  report.gate='Blocked'

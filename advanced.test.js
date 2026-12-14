@@ -13,6 +13,15 @@ const response=(...operations)=>({summary:'Project source',criteria:['Inspect bo
 const source=response(operation('index.html','<title>Home</title><meta name="viewport"><a href="info.html">Visit</a>'),operation('info.html','<h1>Second page</h1>'),operation('app.mjs','export const data = 3; throw Error("inert")'))
 const brief='Create a studio.'
 const signal=AbortSignal.timeout(90000)
+test('capability clues never turn headings into passing acceptance tests and removed test sources are reported',async()=>{
+ const files={'index.html':'<h1>API, database and roles</h1>','unit.test.mjs':'export const total = 2'}
+ const {report}=await reviewSource(files,null,{},false,'Full-stack database with roles and automated tests')
+ assert.equal(report.source.coverage.filter(x=>x.missing).length,3)
+ assert.equal(report.source.coverage.find(x=>x.name==='Automated tests').missing,false)
+ assert.ok(report.tests.some(t=>t.name.startsWith('Automated tests')&&t.status==='Incomplete'))
+ const result=await reviewSource({'index.html':files['index.html']},report,{})
+ assert.ok(result.report.change.regressions.some(t=>t.includes('Automated tests')))
+})
 test('local resources require both the named file and an existing fragment',()=>{
  const status=ref=>inspect({'index.html':'<a href="'+ref+'">Open</a>','about.html':"<h2 id='work'>Work</h2>"},'Source').tests.find(t=>t.name==='Local resources').status
  assert.equal(status('about.html?view=1#work'),'Passed')

@@ -125,3 +125,26 @@ export function inspectStructure(files){
  const bundles=Object.keys(files).filter(f=>/\.sql$/i.test(f))
  return {pages,css,scripts,schemas:bundles,missing:[...new Set(missing)],external:[...new Set(external)],tests}
 }
+
+// A file match is only a lead for reviewers. It never satisfies an acceptance test.
+export function coverage(files,request,previous){
+ const names=Object.keys(files)
+ const code=/\.(?:[cm]?js|ts|tsx|jsx|py)$/i
+ const tests=/(^|[./_-])(?:tests?|spec)(?:[./_-]|$)/i
+ const app=names.filter(n=>code.test(n)&&!tests.test(n))
+ const matches=rule=>app.filter(n=>rule.test(files[n]))
+ const rules=[
+  ['Automated tests',/\b(?:automated|regression|unit|integration)?\s*tests?\b/i,names.filter(n=>code.test(n)&&tests.test(n))],
+  ['Data schema',/\b(?:sql|sqlite|postgres(?:ql)?|database|migrations?|schema)\b/i,names.filter(n=>/\.sql$/i.test(n)||app.includes(n)&&/\b(?:create\s+table|createTable|defineTable|schema|models\.Model)\b/i.test(files[n]))],
+  ['Backend or API',/\b(?:full[- ]?stack|back[- ]?end|apis?|server[- ]?side|endpoints?)\b/i,matches(/\b(?:createServer|FastAPI|Flask|Deno\.serve|Bun\.serve|express|listen|router|app\.(?:get|post)|function\s+(?:GET|POST))\b/)],
+  ['Authentication',/\b(?:authenticated|authentication|sign[ -]?in|log[ -]?in|passwords?)\b/i,matches(/\b(?:session|sessions|authenticate|login|signIn|verifyPassword|scrypt|argon2|auth)\b/i)],
+  ['Role enforcement',/\b(?:roles?|role[- ]based|authori[sz]ation|permissions?)\b/i,matches(/\b(?:role|roles|authorize|permissions?|allowedRoles)\b/i)],
+  ['Multiple HTML pages',/\b(?:multi[ -]?page|multiple pages|case study pages)\b/i.test(request)&&!app.some(n=>/router/i.test(files[n]))?/./:null,names.filter(n=>/\.html$/i.test(n)),2],
+  ['Responsive styling',/\b(?:responsive|breakpoints?|mobile|small[- ]screen)\b/i,names.filter(n=>/\.(?:css|html|js|jsx|tsx)$/i.test(n)&&/@media|@container|clamp\(|auto-fit|auto-fill|matchMedia/i.test(files[n]))],
+  ['Documentation',/\b(?:readme|documentation)\b/i,names.filter(n=>/\.(?:md|txt)$/i.test(n))]
+ ]
+ const prior=previous?.source?.coverage||[]
+ return rules.filter(([name,pattern])=>pattern?.test(request)||prior.some(item=>item.name===name)).map(([name,,paths,count=1])=>({
+  name,paths,missing:paths.length<count,lost:paths.length<count&&prior.some(item=>item.name===name&&!item.missing)
+ }))
+}
