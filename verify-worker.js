@@ -71,7 +71,14 @@ for(const [file,text] of Object.entries(files)){
  const tags=text.replace(/<!--[\s\S]*?-->/g,'').match(/<[a-z][^>]*>/gi)||[]
  const named=tags.filter(t=>/^<img\b/i.test(t)).every(t=>/\salt\s*=\s*["']/i.test(t))
  if(tags.some(t=>/^<script\b/i.test(t)&&/\ssrc\s*=\s*["']?(?:https?:)?\/\//i.test(t)&&!/\sintegrity\s*=/i.test(t)))flag('Unpinned external script','Remote content can change after review.','Use a reviewed local dependency or verify integrity metadata.')
- if(tags.some(t=>/^<form\b/i.test(t))&&tags.some(t=>/\stype\s*=\s*["']?password\b/i.test(t))&&!tags.some(t=>/^<form\b/i.test(t)&&/\smethod\s*=\s*["']?post/i.test(t))&&!Object.hasOwn(files,'start.cjs'))flag('Review password form submission','Default browser forms may submit fields in a URL.','Require a reviewed POST endpoint and validate it on the server.')
+ let post=false
+ for(const tag of tags){
+  if(/^<form\b/i.test(tag))post=/\smethod\s*=\s*(?:"post"|'post'|post(?=\s|>))/i.test(tag)
+  if(!post&&/^<input\b/i.test(tag)&&/\stype\s*=\s*["']?password\b/i.test(tag)){
+   flag('Review password form submission','Default browser forms may submit fields in a URL.','Require a reviewed POST endpoint and validate it on the server.')
+   break
+  }
+ }
  const ids=tags.flatMap(tag=>[...tag.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]))
  const anchors=tags.filter(t=>/^<a\s/i.test(t)).map(t=>t.match(/\shref\s*=\s*["']#([^"']+)["']/i)?.[1]).filter(Boolean)
  check(file+' unique element IDs',new Set(ids).size===ids.length?'Passed':'Failed')

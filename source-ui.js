@@ -86,7 +86,7 @@ export async function render({page,id,main,api,go,run,home,download}){
  <article><label>Workflow<select name="mode">
  ${available?'<option value="direct">Coding model · up to 2 requests</option><option value="team">Specialists · up to 14 requests</option>':''}
  <option value="exchange" ${!local?'selected':''}>External coding tool · file exchange</option></select></label>
- <div id="connected"><label>Model<select name="model">${choices.map(c=>`<option value="${esc(c.id)}" ${c===local?'selected':''}>${esc(c.provider+' / '+c.model)}${c.cloud?' · paid API possible':''}</option>`).join('')}</select></label><p id="methodNote"></p></div>
+ <div id="connected"><label>Model<select name="model">${choices.map(c=>`<option value="${esc(c.id)}" ${c===local?'selected':''}>${esc(c.provider+' / '+c.model)}${c.cloud?' · paid API possible':''}</option>`).join('')}</select></label><p id="methodNote"></p><label id="visualToggle" hidden><input name="visual" type="checkbox"> Request one visual review and at most one revision. Send two passive screenshots to this local model. Up to two extra requests.</label></div>
  <div id="exchange"><p>${!available?'No advanced coding model is configured. ':''}Download your brief and file contract, use a coding tool you trust, then load its JSON response here.</p>
  <button type="submit" value="pack">Download request ↓</button><label>Source response · JSON<input id="response" type="file" accept=".json,application/json"></label>
  <small>No automatic transfer. Your downloaded request contains the brief and selected source.</small></div>
@@ -95,9 +95,11 @@ export async function render({page,id,main,api,go,run,home,download}){
  const form=find('#sourceForm'),mode=form.elements.mode
  const sync=()=>{
   find('#connected').hidden=mode.value==='exchange'
+  find('#visualToggle').hidden=!choices.find(c=>c.id===form.elements.model.value)?.visual
   find('#exchange').hidden=mode.value!=='exchange'
   find('#methodNote').textContent=mode.value==='team'?'Separate calls plan, implement and critique the source with a shared model. Checks and review limits are deterministic.':'One model proposes complete files with a single retry for invalid output.'
  }
+ form.elements.model.onchange=sync
  mode.onchange=sync
  sync()
  form.onsubmit=e=>{
@@ -118,6 +120,7 @@ export async function render({page,id,main,api,go,run,home,download}){
    }else{
     const model=choices.find(c=>c.id===data.get('model'))
     args.model=model.id
+    args.visual=!!model.visual&&data.has("visual")
     if(model.cloud){
      args.maxCalls=args.mode==='team'?14:2
      if(!confirm('Send the brief, '+args.selected.length+' selected files, generated source and reviews to '+model.id+'? Up to '+args.maxCalls+' requests may incur charges.'))return

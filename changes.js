@@ -48,6 +48,16 @@ export function validateSource(files){
  if(!names.length||!uniquePathsChecked(names)||Buffer.byteLength(JSON.stringify(files))>150000)invalid('Use 1–25 unique text files up to 150 KB total.')
  for(const [path,value] of Object.entries(files)){
   if(typeof value!=='string'||!value.isWellFormed()||value.includes('\0'))invalid('Invalid file contents.')
+  if(secret(value))invalid('Remove possible credentials before saving source.')
+  if(/\.css$/i.test(path)){
+   let depth=0
+   const stripped=value.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\./g,'')
+   for(const ch of stripped){
+    if(ch==='{')depth++
+    if(ch==='}'&&--depth<0)break
+   }
+   if(depth!==0||stripped.includes('/*')||/["']/.test(stripped))invalid('Unbalanced CSS in '+path)
+  }
   if(/\.(json|webmanifest)$/i.test(path)){
    try{JSON.parse(value)}catch{invalid('Malformed JSON in '+path)}
   }

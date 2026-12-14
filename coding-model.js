@@ -8,7 +8,7 @@ export function models(env=process.env){
    if(/^[a-z0-9][a-z0-9._:/-]{0,119}$/i.test(model)&&model!=='nexora-qwen')list.push({provider,model,id:provider+'/'+model})
   }
  }
- return list.slice(0,8)
+ return list.slice(0,8).map(c=>({...c,visual:c.provider==='Local compatible'&&env.LOCAL_VISION_MODEL===c.model&&env.NEXORA_VISUAL_REVIEW==='1'}))
 }
 const str={type:'string'}
 const array=items=>({type:'array',items})
@@ -48,9 +48,13 @@ export function sourceRequest(config,role,type,context){
  return ['http://127.0.0.1:1234/v1/chat/completions',{model,stream:false,temperature:0.25,max_tokens:limit,
  messages:[{role:'user',content:prompt}],response_format:tiny?{type:'json_schema',json_schema:{name:type,strict:true,schema}}:{type:'json_object'}}]
 }
-export async function askSource(config,role,type,context,signal,transport=fetch){
+export async function askSource(config,role,type,context,signal,transport=fetch,images){
  signal.throwIfAborted()
  const [url,body,auth]=sourceRequest(config,role,type,context)
+ if(images){
+  if(!config.visual||config.key||config.provider!=='Local compatible'||images.length!==2||images.some(buf=>!Buffer.isBuffer(buf)||buf.length>2000000))throw Error('Unsupported image request')
+  body.messages[0].content=[{type:'text',text:body.messages[0].content},...images.map(buf=>({type:'image_url',image_url:{url:'data:image/png;base64,'+buf.toString('base64')}}))]
+ }
  const response=await transport(url,{method:'POST',body:JSON.stringify(body),signal:AbortSignal.any([signal,AbortSignal.timeout(210000)]),redirect:'error',headers:{'Content-Type':'application/json',...auth}})
  if(!response.ok){
   await response.body?.cancel()

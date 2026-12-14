@@ -1,0 +1,1485 @@
+{
+  "full": "code-09d4784d-7cb2-4e3b-a11d-d5d1f4fe7238",
+  "focused": "focused-3a1ad64b-5b49-4acb-a3ab-ec6d8b978327",
+  "cases": [
+    {
+      "id": "Fashion",
+      "brief": "Aster luxury fashion shop. Product listing, size selection, persistent cart and checkout review. Editorial collection photography, spacious type and mobile shopping.",
+      "functional": [
+        "distinct product detail view",
+        "size choice and cart persistence",
+        "checkout review without a charge"
+      ],
+      "visual": [
+        "editorial image hierarchy",
+        "legible product grid at 375 px"
+      ],
+      "model": {
+        "provider": "Local compatible",
+        "model": "nexora-qwen"
+      },
+      "source": {
+        "hash": "3c482c30cf3243b24bd9b7be34f65f83e7185783b5765410bec518ccb55de7ad",
+        "elapsed": 68284,
+        "accepted": false,
+        "reason": "Use distinct, supported relative file paths."
+      },
+      "focused": {
+        "hash": "68c24a71a7fc32fd63aeba542077b442029395a72313e359a08c70aae07f7328",
+        "files": [
+          {
+            "path": "index.html",
+            "bytes": 2790,
+            "sha256": "8578f69d1b094514dae546889edae111d8c6f064bbdd35ab81ebf5cca6545c43"
+          },
+          {
+            "path": "style.css",
+            "bytes": 2836,
+            "sha256": "3a09c09c92e0af41b1b875efcda99f990e233434bf7bd6632256e00cf15384cd"
+          }
+        ],
+        "truncated": [
+          "style.css"
+        ],
+        "structure": {
+          "pages": [
+            "index.html"
+          ],
+          "css": [
+            "style.css"
+          ],
+          "scripts": [],
+          "schemas": [],
+          "missing": [],
+          "external": [],
+          "tests": [
+            {
+              "name": "index.html viewport declaration",
+              "status": "Passed"
+            },
+            {
+              "name": "Referenced local page assets",
+              "status": "Passed"
+            },
+            {
+              "name": "External asset review",
+              "status": "Not applicable"
+            }
+          ]
+        },
+        "visual": {
+          "page": "index.html",
+          "sha256": "a81189ca6ab0a1035a97394cfb402883714b3d09332cbe1ec384d21b47c7360c",
+          "browser": "159.0.8154.59",
+          "views": [
+            {
+              "width": 375,
+              "height": 812,
+              "scrollHeight": 1128,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 6,
+              "visibleText": 368,
+              "controls": 0,
+              "sha256": "dac08a61f1d23029d6090fab2e62b1375d03800a21987da872d7c17b889b4a68"
+            },
+            {
+              "width": 1366,
+              "height": 900,
+              "scrollHeight": 1128,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 6,
+              "visibleText": 368,
+              "controls": 0,
+              "sha256": "20ec2ab5a2126618983f93f55a728f229aa82eac6f5fe6cb76a4cc11564dd483"
+            }
+          ],
+          "projection": "Passive subset. No app runtime, images, live assets or interaction."
+        },
+        "tagCount": 89,
+        "tagOrder": "d82c9503cb096add6acf7a4094ec7ed7fb9897935c342225492bc8a30b2a60a4",
+        "findings": [
+          {
+            "title": "Referrer policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify referrer policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Content policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify content policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unresolved fragment link",
+            "impact": "An in-page link has no matching element.",
+            "fix": "Check the target ID and link text.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Page title",
+            "status": "Passed"
+          },
+          {
+            "name": "Mobile viewport",
+            "status": "Passed"
+          },
+          {
+            "name": "Local resources",
+            "status": "Failed"
+          },
+          {
+            "name": "Source under 100 KiB",
+            "status": "Passed"
+          },
+          {
+            "name": "Dependency audit",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Isolated browser QA",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Production configuration",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Independent security review",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Artifact digest comparison",
+            "status": "Passed"
+          },
+          {
+            "name": "Independent markup checks",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html unique element IDs",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html fragment destinations",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html image alt attributes",
+            "status": "Passed"
+          },
+          {
+            "name": "npm manifest discovery",
+            "status": "Not applicable"
+          },
+          {
+            "name": "Exact locked npm versions against supplied GHSA subset",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Second static pass · digest",
+            "status": "Passed"
+          },
+          {
+            "name": "Build",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authentication",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authorization",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Tenant isolation",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Runtime containment",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Deployment authorization",
+            "status": "Incomplete"
+          }
+        ],
+        "gate": "Blocked",
+        "execution": "Incomplete",
+        "similarity": [
+          {
+            "other": "Real estate",
+            "jaccard": 0.46875
+          },
+          {
+            "other": "SaaS",
+            "jaccard": 0.46875
+          },
+          {
+            "other": "Portfolio",
+            "jaccard": 0.45714285714285713
+          },
+          {
+            "other": "Restaurant",
+            "jaccard": 0.3953488372093023
+          },
+          {
+            "other": "Inventory",
+            "jaccard": 0.3409090909090909
+          }
+        ]
+      }
+    },
+    {
+      "id": "Real estate",
+      "brief": "Haven real estate brokerage. Search properties by budget and location. Detail pages and viewing request form. Clear price hierarchy and responsive image gallery.",
+      "functional": [
+        "budget and location filters",
+        "listing detail",
+        "validated viewing request"
+      ],
+      "visual": [
+        "responsive gallery",
+        "prominent formatted prices"
+      ],
+      "model": {
+        "provider": "Local compatible",
+        "model": "nexora-qwen"
+      },
+      "source": {
+        "hash": "eeeda118792869862ae88bfc2fbb4066b4bcea3a4d4bc58eb86ffe8068fbc27b",
+        "elapsed": 32224,
+        "accepted": false,
+        "reason": "Use distinct, supported relative file paths."
+      },
+      "focused": {
+        "hash": "db00f53d46afbab5c28339dd297ecb10c179451db07bc74bdf8252b1d4d8041a",
+        "files": [
+          {
+            "path": "index.html",
+            "bytes": 1825,
+            "sha256": "d16b9e81c1954f47b7502aede0febf28b8597942209bca8ea8db1cc58362d62f"
+          },
+          {
+            "path": "style.css",
+            "bytes": 2971,
+            "sha256": "1b6f37ea954df97c310895845527c3d609caeecfb106791cdc82300970e2322a"
+          }
+        ],
+        "truncated": [
+          "style.css"
+        ],
+        "structure": {
+          "pages": [
+            "index.html"
+          ],
+          "css": [
+            "style.css"
+          ],
+          "scripts": [],
+          "schemas": [],
+          "missing": [],
+          "external": [
+            "index.html"
+          ],
+          "tests": [
+            {
+              "name": "index.html viewport declaration",
+              "status": "Passed"
+            },
+            {
+              "name": "Referenced local page assets",
+              "status": "Passed"
+            },
+            {
+              "name": "External asset review",
+              "status": "Incomplete"
+            }
+          ]
+        },
+        "visual": {
+          "page": "index.html",
+          "sha256": "dfc38603c3ab417ccf3f368d9b6282a0232f61ef79cf8f362867ef88c7340a80",
+          "browser": "159.0.8154.59",
+          "views": [
+            {
+              "width": 375,
+              "height": 812,
+              "scrollHeight": 812,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 462,
+              "controls": 0,
+              "sha256": "8215c1cc260b6e02a87779094ee812b8e656efe0571a9f0de7c5fde9df01a24f"
+            },
+            {
+              "width": 1366,
+              "height": 900,
+              "scrollHeight": 900,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 462,
+              "controls": 0,
+              "sha256": "2f7291c7a7df30d4b548c9ccc970c8cbd3fb5013978ecbde7a74bfe1ec8fa055"
+            }
+          ],
+          "projection": "Passive subset. No app runtime, images, live assets or interaction."
+        },
+        "tagCount": 38,
+        "tagOrder": "247449cfd7ea109fb1c37fc7e19fed0bdbd1d77d11425e0c5a1f7f14c733d9c5",
+        "findings": [
+          {
+            "title": "Referrer policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify referrer policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Content policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify content policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unpinned external script",
+            "impact": "Remote content can change after review.",
+            "fix": "Use a reviewed local dependency or verify integrity metadata.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Page title",
+            "status": "Passed"
+          },
+          {
+            "name": "Mobile viewport",
+            "status": "Passed"
+          },
+          {
+            "name": "Local resources",
+            "status": "Failed"
+          },
+          {
+            "name": "Source under 100 KiB",
+            "status": "Passed"
+          },
+          {
+            "name": "Dependency audit",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Isolated browser QA",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Production configuration",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Independent security review",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Artifact digest comparison",
+            "status": "Passed"
+          },
+          {
+            "name": "Independent markup checks",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html unique element IDs",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html fragment destinations",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html image alt attributes",
+            "status": "Passed"
+          },
+          {
+            "name": "npm manifest discovery",
+            "status": "Not applicable"
+          },
+          {
+            "name": "Exact locked npm versions against supplied GHSA subset",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Second static pass · digest",
+            "status": "Passed"
+          },
+          {
+            "name": "Build",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authentication",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authorization",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Tenant isolation",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Runtime containment",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Deployment authorization",
+            "status": "Incomplete"
+          }
+        ],
+        "gate": "Blocked",
+        "execution": "Incomplete",
+        "similarity": [
+          {
+            "other": "Fashion",
+            "jaccard": 0.46875
+          },
+          {
+            "other": "SaaS",
+            "jaccard": 1
+          },
+          {
+            "other": "Portfolio",
+            "jaccard": 0.5882352941176471
+          },
+          {
+            "other": "Restaurant",
+            "jaccard": 0.4318181818181818
+          },
+          {
+            "other": "Inventory",
+            "jaccard": 0.3191489361702128
+          }
+        ]
+      }
+    },
+    {
+      "id": "SaaS",
+      "brief": "Pulse SaaS service for managing team subscriptions. Sign-in, role-based dashboard, plan changes and usage charts. Compact accessible navigation and mobile analytics.",
+      "functional": [
+        "authenticated workspace",
+        "role enforcement",
+        "durable plan and usage state"
+      ],
+      "visual": [
+        "legible chart labels",
+        "collapsed mobile navigation"
+      ],
+      "model": {
+        "provider": "Local compatible",
+        "model": "nexora-qwen"
+      },
+      "source": {
+        "hash": "638a87c2fbf1105936e784cf5d0825c3e387f0785c6e3c331ccdc81d43972f2f",
+        "elapsed": 36261,
+        "accepted": false,
+        "reason": "Replace placeholder files with complete source."
+      },
+      "focused": {
+        "hash": "5607c1b8651a2b587bcd25cac3650571a38f3775d765f5627ce8e61bab9007d2",
+        "files": [
+          {
+            "path": "index.html",
+            "bytes": 1737,
+            "sha256": "7f068602cbdf76f09ab4971574edb59652147964b8cec11d277d69bcc9d0ff91"
+          },
+          {
+            "path": "style.css",
+            "bytes": 1584,
+            "sha256": "2adb6906752f4e0616604f156efb7db0b6189e639222aa758973415ac039f1a7"
+          }
+        ],
+        "truncated": [],
+        "structure": {
+          "pages": [
+            "index.html"
+          ],
+          "css": [
+            "style.css"
+          ],
+          "scripts": [],
+          "schemas": [],
+          "missing": [],
+          "external": [
+            "index.html"
+          ],
+          "tests": [
+            {
+              "name": "index.html viewport declaration",
+              "status": "Passed"
+            },
+            {
+              "name": "Referenced local page assets",
+              "status": "Passed"
+            },
+            {
+              "name": "External asset review",
+              "status": "Incomplete"
+            }
+          ]
+        },
+        "visual": {
+          "page": "index.html",
+          "sha256": "95517af7ed88a366def5b153d0bb1ce220749abe569dfb3b7f48e20915ef8307",
+          "browser": "159.0.8154.59",
+          "views": [
+            {
+              "width": 375,
+              "height": 812,
+              "scrollHeight": 812,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 288,
+              "controls": 0,
+              "sha256": "53a5c8d27162a91a794db48a26fc49fa6f69d132aa17c1651cf08d29a40a6fac"
+            },
+            {
+              "width": 1366,
+              "height": 900,
+              "scrollHeight": 900,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 343,
+              "controls": 0,
+              "sha256": "b0c1869e3f295bab0e480e345beeeec6b4917a54c9452e041201ae8db7c52e88"
+            }
+          ],
+          "projection": "Passive subset. No app runtime, images, live assets or interaction."
+        },
+        "tagCount": 38,
+        "tagOrder": "247449cfd7ea109fb1c37fc7e19fed0bdbd1d77d11425e0c5a1f7f14c733d9c5",
+        "findings": [
+          {
+            "title": "Referrer policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify referrer policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Content policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify content policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unpinned external script",
+            "impact": "Remote content can change after review.",
+            "fix": "Use a reviewed local dependency or verify integrity metadata.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Page title",
+            "status": "Passed"
+          },
+          {
+            "name": "Mobile viewport",
+            "status": "Passed"
+          },
+          {
+            "name": "Local resources",
+            "status": "Failed"
+          },
+          {
+            "name": "Source under 100 KiB",
+            "status": "Passed"
+          },
+          {
+            "name": "Dependency audit",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Isolated browser QA",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Production configuration",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Independent security review",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Artifact digest comparison",
+            "status": "Passed"
+          },
+          {
+            "name": "Independent markup checks",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html unique element IDs",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html fragment destinations",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html image alt attributes",
+            "status": "Passed"
+          },
+          {
+            "name": "npm manifest discovery",
+            "status": "Not applicable"
+          },
+          {
+            "name": "Exact locked npm versions against supplied GHSA subset",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Second static pass · digest",
+            "status": "Passed"
+          },
+          {
+            "name": "Build",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authentication",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authorization",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Tenant isolation",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Runtime containment",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Deployment authorization",
+            "status": "Incomplete"
+          }
+        ],
+        "gate": "Blocked",
+        "execution": "Incomplete",
+        "similarity": [
+          {
+            "other": "Fashion",
+            "jaccard": 0.46875
+          },
+          {
+            "other": "Real estate",
+            "jaccard": 1
+          },
+          {
+            "other": "Portfolio",
+            "jaccard": 0.5882352941176471
+          },
+          {
+            "other": "Restaurant",
+            "jaccard": 0.4318181818181818
+          },
+          {
+            "other": "Inventory",
+            "jaccard": 0.3191489361702128
+          }
+        ]
+      }
+    },
+    {
+      "id": "Portfolio",
+      "brief": "Type Foundry creative portfolio. Filterable project gallery, case study pages and contact form. Bold typography, asymmetric composition and reduced motion support.",
+      "functional": [
+        "category filtering",
+        "case study navigation",
+        "contact validation"
+      ],
+      "visual": [
+        "asymmetric project hierarchy",
+        "reduced motion handling"
+      ],
+      "model": {
+        "provider": "Local compatible",
+        "model": "nexora-qwen"
+      },
+      "source": {
+        "hash": "1ee8ff64363d3055a9bc7c4688bb3a10dcbf86dce0f9ba63f7c93d6316ae3ead",
+        "elapsed": 32963,
+        "accepted": false,
+        "reason": "Replace placeholder files with complete source."
+      },
+      "focused": {
+        "hash": "833913f9e29707860e2e1ace8e520cffece51fbcaeb5d1ece0f8f7779fd26800",
+        "files": [
+          {
+            "path": "index.html",
+            "bytes": 2724,
+            "sha256": "649f84e283d23a9c1e3b13431b20db3e21e36ac9f49c341dbf7e73238fcb6aac"
+          },
+          {
+            "path": "style.css",
+            "bytes": 1431,
+            "sha256": "fb3b304a445113be4a37053dd1c15aa45a9a49f744724933d21cf4fe426fdfd0"
+          }
+        ],
+        "truncated": [],
+        "structure": {
+          "pages": [
+            "index.html"
+          ],
+          "css": [
+            "style.css"
+          ],
+          "scripts": [],
+          "schemas": [],
+          "missing": [
+            "index.html"
+          ],
+          "external": [
+            "index.html"
+          ],
+          "tests": [
+            {
+              "name": "index.html viewport declaration",
+              "status": "Passed"
+            },
+            {
+              "name": "Referenced local page assets",
+              "status": "Failed"
+            },
+            {
+              "name": "External asset review",
+              "status": "Incomplete"
+            }
+          ]
+        },
+        "visual": {
+          "page": "index.html",
+          "sha256": "1c330eaa7f96c0f1a0793fad414514a281a0998cd0bd5ca9f54bd96b50476bd9",
+          "browser": "159.0.8154.59",
+          "views": [
+            {
+              "width": 375,
+              "height": 812,
+              "scrollHeight": 1008,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 1088,
+              "controls": 0,
+              "sha256": "e3751a4a092ceb658fbdb052cc4125f53a6cbac17a68dd42104c4e25a3286d1c"
+            },
+            {
+              "width": 1366,
+              "height": 900,
+              "scrollHeight": 900,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 1088,
+              "controls": 0,
+              "sha256": "85b53a8ddd363c25a0a10d366ddf6c6221cf7c439632dda55c60b0d2bdc329a6"
+            }
+          ],
+          "projection": "Passive subset. No app runtime, images, live assets or interaction."
+        },
+        "tagCount": 39,
+        "tagOrder": "9e4fef15511d5aed8ac53b7e0924ef214163ae4311cac0e73065107cbede1962",
+        "findings": [
+          {
+            "title": "New window link policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify new window link policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Referrer policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify referrer policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Content policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify content policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unpinned external script",
+            "impact": "Remote content can change after review.",
+            "fix": "Use a reviewed local dependency or verify integrity metadata.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unresolved fragment link",
+            "impact": "An in-page link has no matching element.",
+            "fix": "Check the target ID and link text.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Page title",
+            "status": "Passed"
+          },
+          {
+            "name": "Mobile viewport",
+            "status": "Passed"
+          },
+          {
+            "name": "Local resources",
+            "status": "Failed"
+          },
+          {
+            "name": "Source under 100 KiB",
+            "status": "Passed"
+          },
+          {
+            "name": "Dependency audit",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Isolated browser QA",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Production configuration",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Independent security review",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Artifact digest comparison",
+            "status": "Passed"
+          },
+          {
+            "name": "Independent markup checks",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html unique element IDs",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html fragment destinations",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html image alt attributes",
+            "status": "Passed"
+          },
+          {
+            "name": "npm manifest discovery",
+            "status": "Not applicable"
+          },
+          {
+            "name": "Exact locked npm versions against supplied GHSA subset",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Second static pass · digest",
+            "status": "Passed"
+          },
+          {
+            "name": "Build",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authentication",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authorization",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Tenant isolation",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Runtime containment",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Deployment authorization",
+            "status": "Incomplete"
+          }
+        ],
+        "gate": "Blocked",
+        "execution": "Incomplete",
+        "similarity": [
+          {
+            "other": "Fashion",
+            "jaccard": 0.45714285714285713
+          },
+          {
+            "other": "Real estate",
+            "jaccard": 0.5882352941176471
+          },
+          {
+            "other": "SaaS",
+            "jaccard": 0.5882352941176471
+          },
+          {
+            "other": "Restaurant",
+            "jaccard": 0.3958333333333333
+          },
+          {
+            "other": "Inventory",
+            "jaccard": 0.32
+          }
+        ]
+      }
+    },
+    {
+      "id": "Restaurant",
+      "brief": "Fig House restaurant. Seasonal menu with dietary filters, reservation form and availability feedback. Warm editorial layout and readable mobile menus.",
+      "functional": [
+        "dietary filtering",
+        "date and party size selection",
+        "booking availability response"
+      ],
+      "visual": [
+        "readable mobile menu",
+        "distinct seasonal visual direction"
+      ],
+      "model": {
+        "provider": "Local compatible",
+        "model": "nexora-qwen"
+      },
+      "source": {
+        "hash": "e35a4575f25bbcd4f09c8c6faaba131e50e609bf8dbea06d66920c4f8f1f7917",
+        "elapsed": 123447,
+        "accepted": false,
+        "reason": "Malformed or truncated output"
+      },
+      "focused": {
+        "hash": "4c194b32cff127da88d0729ba9023bbff81168b063109a91690160021aace3f2",
+        "files": [
+          {
+            "path": "index.html",
+            "bytes": 2678,
+            "sha256": "c28b4d2112892758ea5c48fcc01187cc3606ab7735f8594df159e50c4238c9b6"
+          },
+          {
+            "path": "style.css",
+            "bytes": 3145,
+            "sha256": "44f6f4532f5d8bec01e18f869c9f4fee0fe7b4b28e3dcdd10269ff67c232daab"
+          }
+        ],
+        "truncated": [
+          "style.css"
+        ],
+        "structure": {
+          "pages": [
+            "index.html"
+          ],
+          "css": [
+            "style.css"
+          ],
+          "scripts": [],
+          "schemas": [],
+          "missing": [
+            "index.html"
+          ],
+          "external": [
+            "index.html"
+          ],
+          "tests": [
+            {
+              "name": "index.html viewport declaration",
+              "status": "Passed"
+            },
+            {
+              "name": "Referenced local page assets",
+              "status": "Failed"
+            },
+            {
+              "name": "External asset review",
+              "status": "Incomplete"
+            }
+          ]
+        },
+        "visual": {
+          "page": "index.html",
+          "sha256": "f48b0b54a83061e993c31d0969182be9929b9db4d065eb7b4ec7eaa9d09bb8d9",
+          "browser": "159.0.8154.59",
+          "views": [
+            {
+              "width": 375,
+              "height": 812,
+              "scrollHeight": 812,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 2,
+              "visibleText": 194,
+              "controls": 0,
+              "sha256": "1bfd8996007ffbab2759ece99eda299be144c47f8b7dfecc38050b46213fea18"
+            },
+            {
+              "width": 1366,
+              "height": 900,
+              "scrollHeight": 900,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 401,
+              "controls": 5,
+              "sha256": "4394c19dd72a62f30edde922af8915fd5bc321f1300ffb57c19f902e4881ac79"
+            }
+          ],
+          "projection": "Passive subset. No app runtime, images, live assets or interaction."
+        },
+        "tagCount": 69,
+        "tagOrder": "b646bb59b82cb56516cdbedbd1b3c6845dba10527155a030bf4cfce1dabffaaf",
+        "findings": [
+          {
+            "title": "Referrer policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify referrer policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Content policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify content policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unpinned external script",
+            "impact": "Remote content can change after review.",
+            "fix": "Use a reviewed local dependency or verify integrity metadata.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Page title",
+            "status": "Passed"
+          },
+          {
+            "name": "Mobile viewport",
+            "status": "Passed"
+          },
+          {
+            "name": "Local resources",
+            "status": "Failed"
+          },
+          {
+            "name": "Source under 100 KiB",
+            "status": "Passed"
+          },
+          {
+            "name": "Dependency audit",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Isolated browser QA",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Production configuration",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Independent security review",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Artifact digest comparison",
+            "status": "Passed"
+          },
+          {
+            "name": "Independent markup checks",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html unique element IDs",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html fragment destinations",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html image alt attributes",
+            "status": "Passed"
+          },
+          {
+            "name": "npm manifest discovery",
+            "status": "Not applicable"
+          },
+          {
+            "name": "Exact locked npm versions against supplied GHSA subset",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Second static pass · digest",
+            "status": "Passed"
+          },
+          {
+            "name": "Build",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authentication",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authorization",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Tenant isolation",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Runtime containment",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Deployment authorization",
+            "status": "Incomplete"
+          }
+        ],
+        "gate": "Blocked",
+        "execution": "Incomplete",
+        "similarity": [
+          {
+            "other": "Fashion",
+            "jaccard": 0.3953488372093023
+          },
+          {
+            "other": "Real estate",
+            "jaccard": 0.4318181818181818
+          },
+          {
+            "other": "SaaS",
+            "jaccard": 0.4318181818181818
+          },
+          {
+            "other": "Portfolio",
+            "jaccard": 0.3958333333333333
+          },
+          {
+            "other": "Inventory",
+            "jaccard": 0.2711864406779661
+          }
+        ]
+      }
+    },
+    {
+      "id": "Inventory",
+      "brief": "Stockroom full-stack inventory app. Authenticated roles, durable SQL products and stock movements, validated API, reorder warnings and tests. Accessible responsive data table.",
+      "functional": [
+        "authenticated roles",
+        "transactional stock movements with SQL and API",
+        "reorder alerts and tests"
+      ],
+      "visual": [
+        "usable small-screen table",
+        "visible warning states"
+      ],
+      "model": {
+        "provider": "Local compatible",
+        "model": "nexora-qwen"
+      },
+      "source": {
+        "hash": "b55a2e3b8efed6c5b348d3a1c22b2437206157b1cf2528904e86ae2b012f409c",
+        "elapsed": 31100,
+        "accepted": false,
+        "reason": "Use distinct, supported relative file paths."
+      },
+      "focused": {
+        "hash": "4f859e2025d5081bb9f17726eca90a8c7e45b081960175af5606fe7e6cb3e362",
+        "files": [
+          {
+            "path": "index.html",
+            "bytes": 3719,
+            "sha256": "8eee40aa8ca44d75081df76d696672021877274f854a1e06194e69842327064c"
+          },
+          {
+            "path": "style.css",
+            "bytes": 3519,
+            "sha256": "b56e206f00dc1e4ec63e656ad16744e6c02064d556f3b3c41065d103b2b18575"
+          }
+        ],
+        "truncated": [
+          "style.css"
+        ],
+        "structure": {
+          "pages": [
+            "index.html"
+          ],
+          "css": [
+            "style.css"
+          ],
+          "scripts": [],
+          "schemas": [],
+          "missing": [],
+          "external": [
+            "index.html"
+          ],
+          "tests": [
+            {
+              "name": "index.html viewport declaration",
+              "status": "Passed"
+            },
+            {
+              "name": "Referenced local page assets",
+              "status": "Passed"
+            },
+            {
+              "name": "External asset review",
+              "status": "Incomplete"
+            }
+          ]
+        },
+        "visual": {
+          "page": "index.html",
+          "sha256": "381f9cc1feda9db07f0315a44d55ecf5c014d1206bf323d4dfae2311f2e3b303",
+          "browser": "159.0.8154.59",
+          "views": [
+            {
+              "width": 375,
+              "height": 812,
+              "scrollHeight": 876,
+              "horizontalOverflow": 21,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 480,
+              "controls": 0,
+              "sha256": "64aabc5e1e597d37e2db633def9ee6a5f78410b1ab282390a4ba9b3071c8ba5a"
+            },
+            {
+              "width": 1366,
+              "height": 900,
+              "scrollHeight": 900,
+              "horizontalOverflow": 0,
+              "clippedText": 0,
+              "smallText": 0,
+              "headings": 5,
+              "visibleText": 480,
+              "controls": 0,
+              "sha256": "e7e725a37eff1463823bab8411c88cf67e9ec7380ac3ad65c417b77cee9c037f"
+            }
+          ],
+          "projection": "Passive subset. No app runtime, images, live assets or interaction."
+        },
+        "tagCount": 82,
+        "tagOrder": "43ed6be659eb46577f41f3ffbde8702793c7dcc2736803c8f402fae410fa87ce",
+        "findings": [
+          {
+            "title": "Referrer policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify referrer policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "title": "Content policy missing or unconfirmed",
+            "file": "index.html",
+            "line": 1,
+            "severity": "Medium",
+            "fix": "Review the document header and verify content policy in a browser.",
+            "status": "Requires manual review"
+          },
+          {
+            "file": "index.html",
+            "line": 1,
+            "title": "Unpinned external script",
+            "impact": "Remote content can change after review.",
+            "fix": "Use a reviewed local dependency or verify integrity metadata.",
+            "severity": "Medium",
+            "status": "Requires manual review"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Page title",
+            "status": "Passed"
+          },
+          {
+            "name": "Mobile viewport",
+            "status": "Passed"
+          },
+          {
+            "name": "Local resources",
+            "status": "Failed"
+          },
+          {
+            "name": "Source under 100 KiB",
+            "status": "Passed"
+          },
+          {
+            "name": "Dependency audit",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Isolated browser QA",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Production configuration",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Independent security review",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Artifact digest comparison",
+            "status": "Passed"
+          },
+          {
+            "name": "Independent markup checks",
+            "status": "Failed"
+          },
+          {
+            "name": "index.html unique element IDs",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html fragment destinations",
+            "status": "Passed"
+          },
+          {
+            "name": "index.html image alt attributes",
+            "status": "Passed"
+          },
+          {
+            "name": "npm manifest discovery",
+            "status": "Not applicable"
+          },
+          {
+            "name": "Exact locked npm versions against supplied GHSA subset",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Second static pass · digest",
+            "status": "Passed"
+          },
+          {
+            "name": "Build",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authentication",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Authorization",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Tenant isolation",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Runtime containment",
+            "status": "Incomplete"
+          },
+          {
+            "name": "Deployment authorization",
+            "status": "Incomplete"
+          }
+        ],
+        "gate": "Blocked",
+        "execution": "Incomplete",
+        "similarity": [
+          {
+            "other": "Fashion",
+            "jaccard": 0.3409090909090909
+          },
+          {
+            "other": "Real estate",
+            "jaccard": 0.3191489361702128
+          },
+          {
+            "other": "SaaS",
+            "jaccard": 0.3191489361702128
+          },
+          {
+            "other": "Portfolio",
+            "jaccard": 0.32
+          },
+          {
+            "other": "Restaurant",
+            "jaccard": 0.2711864406779661
+          }
+        ]
+      }
+    }
+  ]
+}

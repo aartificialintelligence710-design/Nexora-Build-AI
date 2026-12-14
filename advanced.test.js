@@ -21,7 +21,15 @@ test('coding profiles, source scope and dependency boundaries',()=>{
  assert.throws(()=>contextFor({'config.js':'const password="synthetic-only"'},['config.js']))
  assert.throws(()=>validateSource({'web/package.json':'{"dependencies":{"a":"file:elsewhere"}}'}))
  assert.throws(()=>applyOperations({},[operation('index.html','index.html content')]))
+ assert.throws(()=>validateSource({'nested/theme.css':'body {color:blue;'}))
+ assert.doesNotThrow(()=>validateSource({'good.css':'body{content:"{"} /* } */'}))
  assert.equal(changes(files,files).length,0)
+})
+test('independent review flags unsafe form and install hooks despite server entry',async()=>{
+ const {report}=await reviewSource({'start.cjs':'const a=0','index.html':'<form method="post"></form><form><input type="password"></form>','package.json':'{"scripts":{"install":"fixture"}}'},null,{mode:'recheck'})
+ assert.ok(report.findings.some(f=>f.title==='Review password form submission'))
+ assert.ok(report.findings.some(f=>f.title==='Install hook declared'))
+ assert.equal(report.gate,'Blocked')
 })
 test('transport contracts for all six adapters with synthetic responses',async()=>{
  const content=JSON.stringify(source)

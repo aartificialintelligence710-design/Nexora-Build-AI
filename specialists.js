@@ -7,6 +7,7 @@ import {zip} from './zip.js'
 import {unpack} from './archive.js'
 import {hash} from './engine.js'
 import {assignment} from './coding-briefs.js'
+import {capture,withBrowser,visualRegression} from './visual-review.js'
 
 const goals={
  Frontend:'Develop original responsive components, navigation, accessible states and working controls. Integrate the API contracts.',
@@ -63,11 +64,11 @@ export async function develop({mode,brief,base={},selected=[],config,exchange,si
   return next
  }
  const record=(role,method,summary,ms)=>log.push({role,method,summary,ms})
- async function invoke(role,type,instruction,data,accept=x=>x){
+ async function invoke(role,type,instruction,data,accept=x=>x,designPass=false,images){
   let repair
-  for(let attempt=1;attempt<=2;attempt++){
+  for(let attempt=1;attempt<=(designPass?1:2);attempt++){
    signal.throwIfAborted()
-   if(calls>=limits[mode])invalid('Request budget reached. No version saved.')
+   if(calls>=limits[mode]+(designPass?2:0))invalid('Request budget reached. No version saved.')
    const input={...data,instruction,...repair?{formatCorrection:repair}:{}}
    if(Buffer.byteLength(JSON.stringify(input))>105000)invalid('The selected model context is too large. Narrow the change.')
    const label=role+(attempt===2?' · retry':'')
@@ -76,7 +77,7 @@ export async function develop({mode,brief,base={},selected=[],config,exchange,si
    await reserve()
    calls++
    try{
-    const response=await ask(config,role,type,input,signal)
+    const response=await ask(config,role,type,input,signal,undefined,images)
     signal.throwIfAborted()
     tokens+=response.tokens
     account(response.tokens)
@@ -89,7 +90,7 @@ export async function develop({mode,brief,base={},selected=[],config,exchange,si
    }catch(e){
     signal.throwIfAborted()
     if(e.rate)throw {status:429,message:'Model rate limit reached. No version saved.'}
-    if(!e.invalid||attempt===2)throw e
+    if(!e.invalid||attempt===2||designPass)throw e
     repair=e.message
     const ms=Math.round(performance.now()-start)
     record(role,'invalid response',repair,ms)
@@ -156,6 +157,31 @@ export async function develop({mode,brief,base={},selected=[],config,exchange,si
   const stats=measures(visible(),null,gzipSync)
   const performanceNote=await invoke('Performance','critique','Review client size, query behavior, caching and resource use. Suggest changes without inventing timings.',{...common,stats,files:visible()})
   notes.push({security,design,performance:performanceNote})
+ }
+ if(visual){
+  if(!config?.visual||config.provider!=='Local compatible'||config.key||mode==='exchange')invalid('A configured local vision model is required.')
+  const view=()=>Object.fromEntries(Object.entries(visible()).filter(([path])=>/\.(?:html|css)$/i.test(path)))
+  const scope=view(),entry=Object.hasOwn(scope,'index.html')?'index.html':Object.keys(scope).find(p=>/\.html$/i.test(p))
+  if(!entry)invalid('Visual review requires a shared HTML page.')
+  const baseline=await reviewSource(files,null,{mode:'before'})
+  const first=await withBrowser(b=>capture(b,scope,entry))
+  const critique=await invoke('Visual review','critique','Inspect both screenshots of the static projection. Identify concrete issues across widths. Distinguish missing assets from visible layout problems.',{brief,criteria:requirements.criteria,measurements:first.evidence},undefined,true,first.images)
+  const visualNote={before:first.evidence,critique}
+  if(critique.concerns.length){
+   const proposal=await invoke('Design revision','patch','Improve the visible design. Modify only the supplied HTML and CSS. Preserve controls, behavior and content.',{brief,critique,files:scope,measurements:first.evidence},value=>{
+    if(value.operations.some(op=>op.action!=='modify'||!Object.hasOwn(scope,op.path)))invalid('Design edits must stay within the reviewed pages and styles.')
+    return update(value.operations,Object.keys(scope))
+   },true)
+   const next=await reviewSource(proposal,baseline.report,{mode:'after'})
+   const preview=Object.fromEntries(Object.keys(scope).map(k=>[k,proposal[k]]))
+   const after=await withBrowser(b=>capture(b,preview,entry))
+   visualNote.after=after.evidence
+   const reverted=visualRegression(first.evidence,after.evidence)||!!(next.report.change.regressions.length||next.report.change.added.length)
+   visualNote.reverted=reverted
+   if(!reverted)files=proposal
+   record('Visual comparison','deterministic',reverted?'Reverted after layout or static regression':'Included for human review. Visual acceptance outstanding.',0)
+  }
+  notes.push({visual:visualNote})
  }
  const delta=changes(base,files)
  if(!delta.length||(!Object.keys(base).length&&Object.keys(files).length<2))invalid('No complete multi-file change was produced.')

@@ -110,7 +110,7 @@ export async function codingAPI({db,one,run,all,uid,token,profile,admin,b,ac,jou
    config.key=unlock(sealed,JSON.stringify([uid,config.provider,config.model]))
   }
   const account=tokens=>run('UPDATE users SET tokens=tokens+? WHERE id=?',tokens,uid)
-  const {files:next,trace}=await develop({mode,config,brief,base:files,selected,exchange:b.response,signal:ac.signal,step:job.step,reserve,account})
+  const {files:next,trace}=await develop({mode,config,brief,base:files,selected,exchange:b.response,signal:ac.signal,step:job.step,reserve,account,visual:b.visual===true})
   validate(next)
   session()
   const stage='Guard and independent static checks'
