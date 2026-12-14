@@ -2,7 +2,7 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const select=(key,options)=>`<select name="${key}">${options.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`
 export function modelPicker(h){
  const p=h.vault&&h.profile
- if(!h.model&&!p)return '<p class="muted">Template mode · <a href="#account">Connect a model</a> for AI generation.</p>'
+ if(!h.model&&!p)return '<p class="muted">Template mode · <a href="#account">Connect a model</a> for copy and fields.</p>'
  return `<label>Generation mode<select id="modelChoice" name="mode"><option value="">Template · no AI request</option>
  ${h.model?`<option value="local">Local · ${esc(h.model)}${h.fallback?' → Ollama fallback · '+esc(h.fallback.model):''}</option>`:''}
  ${p?`<option value="cloud">${esc(p.provider)} · ${esc(p.model)} · may incur charges</option>`:''}</select></label>

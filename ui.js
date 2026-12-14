@@ -1,7 +1,7 @@
 import {safeFile} from './paths.js'
 import {selectProject} from './routing.js'
 import {modelPicker,accountTools,operations,billingPanel} from './operations.js'
-let controller,draft,activeFile
+let controller,draft,activeFile,sourceUI
 const dirty=()=>draft&&p&&JSON.stringify(p.files)!==JSON.stringify(draft)
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=true}})
 function choose(data){
@@ -30,7 +30,7 @@ const request=async(action,data={})=>{
 }
 let activeJob
 async function api(action,data={}){
- if(!['new','rebuild','save','review','restore','repair','refine','rewrite'].includes(action))return request(action,data)
+ if(!['sourcePropose','new','rebuild','save','review','restore','repair','refine','rewrite'].includes(action))return request(action,data)
  const job=crypto.randomUUID()
  activeJob=job
  const box=document.createElement('aside')
@@ -44,8 +44,9 @@ async function api(action,data={}){
    const state=await request('runStatus',{job})
    if(job!==activeJob)return
    box.querySelector('strong').textContent=state.stage||'Starting build'
-   box.querySelector('progress').value=state.completed
-   box.querySelector('small').textContent=state.completed+' of 13 stages finished'
+   const advanced=state.kind==='Source'||state.stage==='Static source revalidation'
+   if(!advanced)box.querySelector('progress').value=state.completed
+   box.querySelector('small').textContent=state.completed+(advanced?' steps complete':' of 13 stages finished')
   }catch{}
   if(job===activeJob)wait=setTimeout(poll,1000)
  }
@@ -59,7 +60,7 @@ function emailPanel(v){
 }
 function historyPanel(runs){
  if(!runs.length)return ''
- return '<article><h3>Recent builds</h3>'+runs.map(r=>'<div class="line"><strong>'+esc(r.kind)+' · '+esc(r.operation)+'</strong><div>'+esc(r.state)+' · '+r.completed+'/13 · '+esc(r.stage||'Setup')+'</div><small>'+esc(new Date(r.started).toLocaleString())+'</small></div>').join('')+'</article>'
+ return '<article><h3>Recent builds</h3>'+runs.map(r=>'<div class="line"><strong>'+esc(r.kind)+' · '+esc(r.operation)+'</strong><div>'+esc(r.state)+' · '+r.completed+(r.kind==='Source'||r.stage==='Static source revalidation'?' steps · ':'/13 · ')+esc(r.stage||'Setup')+'</div><small>'+esc(new Date(r.started).toLocaleString())+'</small></div>').join('')+'</article>'
 }
 async function run(fn){
  if(busy)return
@@ -146,11 +147,11 @@ const docs={
  Features:'Choose a website, offline guide, task list, record tracker or a Desk with private accounts and workflow stages. Edit files and export a versioned ZIP.',
  'How it works':'Register locally, select a template and write a brief. Inspect the generated files, review the Passport and download a ZIP. Every save creates a snapshot.',
  Pricing:'Free $0 · Starter $19 · Professional $49 · Business $99 · Agency $299 per month. Proposed prices only. Enterprise by agreement. No purchases.',
- Documentation:'Run node server.js in the studio folder. For exported Tasks, extract the ZIP and run node start.cjs in its folder, then open http://127.0.0.1:4090. Serve a PWA on its own localhost origin to enable caching.',
+ Documentation:'Source workspace accepts multi-file proposals from configured coding models or an external tool. Choose the files to share and review the draft. Never execute untrusted exports on your PC.',
  About:'Nexora is a local development studio for founders who want to see both project files and the checks performed on them.',
  'Contact & help':'Sign in and use Account to leave a message for the local operator. Never include passwords. Email recovery is unavailable.',
  'Security & trust':'Guard reads text patterns. It can miss problems and flag safe code. Scripts are disabled in preview. Report incidents to the local operator privately.',
- 'Privacy · draft':'Accounts, messages, files and snapshots stay in a local database. If selected, an AI provider receives your brief. Cloud processing may incur charges. Encrypted keys live in the local database. Account deletion removes active records. Backups are separate. Legal review pending.',
+ 'Privacy · draft':'Accounts, messages, files and snapshots stay in a local database. If selected, a coding provider receives your brief, selected files, generated source and review feedback. Cloud processing may incur charges. Encrypted keys live in the local database. Account deletion removes active records. Backups are separate. Legal review pending.',
  'Terms · draft':'Use only authorized files. Review exports before running them. No security guarantee. Local testing only. Legal review pending.'
 }
 async function route(){
@@ -174,8 +175,10 @@ async function route(){
  const reg=page==='register'
  main.innerHTML=`<article class="auth"><h2>${reg?'Create local account':'Welcome back'}</h2><p>Use a unique password. Save a recovery code in Account after signing in.</p><form id="${page}"><label>Email<input name="email" type="email" required></label><label>Password · minimum 12 characters<input name="password" type="password" minlength="12" required></label><button class="primary">${reg?'Create account':'Sign in'}</button></form><br>${links(reg?{login:'Already registered? Sign in'}:{register:'Create an account'})}<p><a href="#recover">Use a recovery code</a></p></article>`;return
  }
- main.innerHTML=`<section class="hero cover"><div><span class="eyebrow">NEXORA &nbsp; / &nbsp; LOCAL STUDIO</span><h1>Build Anything.<br><em>Secure Everything.</em></h1><p>Describe your idea. Create a working web project, inspect the source and see which checks still need attention.</p><div class="row"><a class="btn" href="#register">Start building &nbsp; ↗</a><a href="#help/1">How it works →</a></div></div>${art}</section><div class="row between section"><h2>Choose a starting point</h2><a href="#help">Explore the guide ↗</a></div><div class="grid starters">${Object.entries(templates).map(([k,v],i)=>`<a class="card" href="#register/${k}"><span class="chip">0${i+1}</span><h3>${k} ↗</h3><p>${v}</p></a>`).join('')}</div>`;return
+ main.innerHTML=`<section class="hero cover"><div><span class="eyebrow">NEXORA &nbsp; / &nbsp; LOCAL STUDIO</span><h1>Build from a brief.<br><em>Review every file.</em></h1><p>Choose a lightweight template or propose original files with a coding model. Inspect changes and see what still needs testing.</p><div class="row"><a class="btn" href="#register">Start building &nbsp; ↗</a><a href="#help/1">How it works →</a></div></div>${art}</section><div class="row between section"><h2>Choose a starting point</h2><a href="#help">Explore the guide ↗</a></div><div class="grid starters">${Object.entries(templates).map(([k,v],i)=>`<a class="card" href="#register/${k}"><span class="chip">0${i+1}</span><h3>${k} ↗</h3><p>${v}</p></a>`).join('')}</div>`;return
  }
+ sourceUI=home.coding?await import('./source-ui.js'):undefined
+ if(sourceUI&&['source','proposal'].includes(page))return sourceUI.render({page,id,main,api,go,run,home,download})
  if(page==='admin'&&home.needsProof){
  main.innerHTML='<article class="auth"><h2>Unlock operations</h2><p>Enter a fresh code from your authenticator for ten minutes of operator access.</p><form id="unlock"><label>Six-digit code<input type="text" name="code" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"></label><button class="primary">Verify</button></form></article>';return}
  if(page==='admin'&&home.admin){main.innerHTML=operations(home,await api('admin'));return}
@@ -184,7 +187,7 @@ async function route(){
  }
  if(page==='new'||page==='guard'){
  const guard=page==='guard'
- main.innerHTML=`<div class="${guard?'':'workbench'}"><article class="composer"><span class="chip">${guard?'Nexora Guard':'Project builder'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><label>Source type<select id="intake"><option value="files">Individual files or ZIP</option><option value="folder">Local source folder</option></select></label><input type="file" aria-label="Source files" required multiple id="upload"><output id="selection"></output><small>The entire selection must fit. Hidden paths, dependency directories, binary files and unsupported source are refused. Prepare a small source-only folder first.</small>':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>Use the built-in compiler or connect a model to interpret your brief.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article></div>`
+ main.innerHTML=`<div class="${guard?'':'workbench'}"><article class="composer"><span class="chip">${guard?'Nexora Guard':'Lightweight templates'}</span><h2>${guard?'Review local source':'What would you like to build?'}</h2><form id="new"><label>Project name<input name="name" maxlength="70" required placeholder="Juniper Studio"></label>${guard?'<p>Choose up to 25 authorized text files, under 150 KB combined. Or select one ZIP up to 120 KB, including folders. Remove secrets first. Only static checks run.</p><label>Source type<select id="intake"><option value="files">Individual files or ZIP</option><option value="folder">Local source folder</option></select></label><input type="file" aria-label="Source files" required multiple id="upload"><output id="selection"></output><small>The entire selection must fit. Hidden paths, dependency directories, binary files and unsupported source are refused. Prepare a small source-only folder first.</small>':`<label>Template <select name="kind" id="kind">${Object.keys(templates).map(x=>`<option>${x}</option>`).join('')}</select></label><label>Brief<textarea name="brief" required maxlength="1800">${templates.Website}</textarea></label><p>This compiler fills a fixed project structure. Optional AI adapts copy and supported fields.</p>${modelPicker(home)}`}<br><button class="primary">${guard?'Inspect files':'Create project'} →</button></form></article></div>`
  if(guard){
  const upload=$('#upload'),selection=$('#selection')
  $('#intake').onchange=()=>{upload.value='';upload.webkitdirectory=$('#intake').value==='folder';selection.textContent=''}
@@ -192,11 +195,12 @@ async function route(){
  }else{
  if(Object.hasOwn(templates,id))$('#kind').value=id
  builder()
+ if(sourceUI)main.insertAdjacentHTML('afterbegin','<section class="sourceBanner row between"><div><strong>Original source</strong><p>Plan a multi-file project with a coding model or review an external response.</p></div><a class="btn" href="#source">Open source workspace →</a></section>'+sourceUI.pending(home))
  }
  return
  }
  if(page==='project'){p=await api('open',{id});tab=p.kind==='Import'?'Passport':'Preview';return studio()}
- main.innerHTML=`<section class="hero dashboard"><div><span class="eyebrow">${home.user.plan} workspace · ${home.projects.length} / ${home.plans[home.user.plan]} projects</span><h1>Start with an idea.</h1><p>${home.maintenance?'Maintenance is active. You can open and export existing projects.':'Build from a brief or check files you already own.'}</p><div class="row"><a class="btn" href="#new">＋ New project</a><a href="#guard">Inspect source ↗</a></div></div>${art}</section><div class="row between section"><h2>My projects</h2><input type="search" id="filter" aria-label="Filter projects" placeholder="Find a project"></div><div class="grid">${home.projects.map(x=>`<a class="card" href="#project/${x.id}"><span class="chip">${x.kind} · v${x.v}</span><h3>${esc(x.name)} ↗</h3><small>Open workspace →</small></a>`).join('')||'<p>Your first saved project will appear here.</p>'}</div>`
+ main.innerHTML=`<section class="hero dashboard"><div><span class="eyebrow">${home.user.plan} workspace · ${home.projects.length} / ${home.plans[home.user.plan]} projects</span><h1>Start with an idea.</h1><p>${home.maintenance?'Maintenance is active. You can open and export existing projects.':'Build from a brief or check files you already own.'}</p><div class="row"><a class="btn" href="#new">＋ New project</a>${sourceUI?'<a href="#source">Source workspace ↗</a>':''}<a href="#guard">Inspect source ↗</a></div></div>${art}</section>${sourceUI?.pending(home)||''}<div class="row between section"><h2>My projects</h2><input type="search" id="filter" aria-label="Filter projects" placeholder="Find a project"></div><div class="grid">${home.projects.map(x=>`<a class="card" href="#project/${x.id}"><span class="chip">${x.kind} · v${x.v}</span><h3>${esc(x.name)} ↗</h3><small>Open workspace →</small></a>`).join('')||'<p>Your first saved project will appear here.</p>'}</div>`
 }
 main.oninput=e=>{
  if(e.target.id==='filter')for(const card of main.querySelectorAll('.card'))card.hidden=!card.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
@@ -221,8 +225,9 @@ function previewSource(files,kind){
 }
 function studio(){
  const r=p.report
- main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Activity','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
+ main.innerHTML=`<div class="row between"><h2>${esc(p.name)} <span class="chip">v${p.v}</span></h2><div class="row">${sourceUI&&p.kind!=='Import'?'<a class="btn" href="#source/'+p.id+'">Request changes →</a>':''}${btn('tab:Passport','Gate · '+r.gate,'warn')}${btn('export','Download ZIP ↓','primary')}</div></div><div class="tabs">${['Preview','Code','Activity','Passport','Versions'].map(t=>btn('tab:'+t,t,tab===t?'primary':'')).join('')}</div><article id="panel"></article>`
  const panel=$('#panel')
+ if(tab==='Preview'&&sourceUI&&r.source)return sourceUI.staticView(panel,p.files)
  if(tab==='Preview'){
  panel.innerHTML=`<div class="row">${['100%','768px','375px'].map((w,i)=>btn('width:'+w,['Desktop','Tablet','Phone'][i])).join('')}<small>Static preview · scripts and forms disabled</small></div>${blueprint(r.blueprint)}${r.copyWarnings?.length?'<p class="warn">'+r.copyWarnings.map(esc).join(' ')+'</p>':''}${r.product?.unsupported?.length?'<p class="warn">Outside this build · '+r.product.unsupported.map(esc).join(', ')+'</p>':''}<form id="change" class="row"><input name="instruction" required maxlength="500" aria-label="Change request" placeholder="Try “Make it teal” or “Change headline to Morning Club”"><button>Apply change</button>${home.model?'<button value="rewrite" class="primary">Rewrite intro with local AI</button>':''}</form>${home.model?'<small>Describe the new subject for AI. Only this request goes to the local model. Review and edit the suggested heading and first paragraph before saving.</small>':''}<small>Quick edits support headline, title, description, accent color, light and dark mode, or cards and list layouts on sites. Each edit creates a new version.</small><iframe title="Static project" sandbox referrerpolicy="no-referrer"></iframe>`
  const frame=$('iframe')
@@ -252,7 +257,7 @@ function studio(){
  position()
  if(frame){
   clearTimeout(refresh)
-  refresh=setTimeout(()=>{if(frame.isConnected)frame.srcdoc=previewSource(draft,p.kind)},240)
+  refresh=setTimeout(()=>{if(frame.isConnected)frame.srcdoc=sourceUI&&r.source?sourceUI.draftView(draft,activeFile):previewSource(draft,p.kind)},240)
  }
  $('#changes').textContent=changed.length?'Unsaved · '+changed.join(', '):'No unsaved changes'
  }
@@ -260,11 +265,11 @@ function studio(){
  code.oninput=()=>{draft[activeFile]=code.value;update()}
  $('#file').onchange=()=>{activeFile=$('#file').value;code.value=draft[activeFile];code.focus();update()}
  }
- if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2>'+assessment(r)+'<p>Automated checks and file inventory for this version. Container checks depend on local setup. </p><h3>Local integrity checks</h3><p>Once an hour while this studio is open, check the latest signed snapshot for changes. No live site checks or external notifications.</p>'+(p.watch?'<p>'+esc(p.watch.checked?'v'+p.watch.version+' · '+p.watch.result+' · '+new Date(p.watch.checked).toLocaleString():'Enabled · awaiting first check')+'</p>':'')+btn('watch',p.watch?'Disable checks':'Enable hourly integrity checks')+(r.activity||[]).map(([role,note],i)=>'<div class="row between line"><b>'+esc(role)+'</b><span>'+esc(note)+'</span><small>'+esc(r.timings?.[i]?.ms??'—')+' ms</small></div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
+ if(tab==='Activity')panel.innerHTML='<h2>Build activity</h2>'+(sourceUI?.history(r.source)||'')+assessment(r)+'<p>Automated checks and file inventory for this version. Container checks depend on local setup. </p><h3>Local integrity checks</h3><p>Once an hour while this studio is open, check the latest signed snapshot for changes. No live site checks or external notifications.</p>'+(p.watch?'<p>'+esc(p.watch.checked?'v'+p.watch.version+' · '+p.watch.result+' · '+new Date(p.watch.checked).toLocaleString():'Enabled · awaiting first check')+'</p>':'')+btn('watch',p.watch?'Disable checks':'Enable hourly integrity checks')+(r.activity||[]).map(([role,note],i)=>'<div class="row between line"><b>'+esc(role)+'</b><span>'+esc(note)+'</span><small>'+esc(r.timings?.[i]?.ms??'—')+' ms</small></div>').join('')+'<h3>Repair history</h3><pre>'+esc(JSON.stringify(r.attempts||[],null,2))+'</pre>'+btn('review','Run checks again')
  if(tab==='Passport'){
  panel.innerHTML=`<h2>Nexora Security Passport</h2>${p.outdated?'<p class="warn">Recheck required · '+esc(p.outdated)+'</p>':r.policy?'<p>Review window ends '+esc(new Date(r.policy.expires).toLocaleString())+'. A rule, runtime or advisory change requires a new review.</p>':''}<p>${p.id} · v${p.v} · ${esc(p.integrity)}<br>${esc(r.verifiedAt)} · ${esc(r.tool)}<br>SHA-256 ${r.sha256}</p><h3 class="warn">Deployment ${r.gate.toLowerCase()}</h3><p>${esc(r.limitations)}</p><p>${(r.blockers||[]).length} open checks and blocking findings · ${r.export?.bytes||'Unknown'} ZIP bytes</p>${btn('review','Recheck')} ${btn('json','Save JSON')} <a download href="/passport-public.pem">Public key</a> ${btn('print','Print / PDF')} ${btn('prompt','Repair instructions')}<h3 class="line">${r.findings.length} flagged items</h3>${r.findings.map(f=>`<p>${esc(f.file)} · line ${f.line} · ${esc(f.severity)} · ${esc(f.title)}<br>${esc(f.impact||'')} ${esc(f.fix)} ${esc(f.status)}</p>`).join('')}<h3>Dependencies</h3><p>${(r.dependencies||[]).map(d=>esc(d.name)+' '+esc(d.range)).join(', ')||'No npm declarations recorded.'} Advisory coverage is incomplete. ${esc(r.feed?.attribution||'')}</p><h3>Evidence</h3>${r.tests.map(t=>`<div class="row between line">${esc(t.name)}<b class="${t.status==='Passed'?'pass':'warn'}">${t.status}</b></div>`).join('')}`
  }
- if(tab==='Versions')panel.innerHTML=`${p.kind==='Import'?'':`<h3>Regenerate from template</h3><p>Replaces edited files in a new snapshot. Previous versions remain available.</p><textarea id="brief" aria-label="New brief">${esc(p.history.at(-1).brief)}</textarea>${modelPicker(home)+btn('rebuild','Generate version')}`}<h3 class="line">History</h3>${p.history.map(x=>`<div class="line">v${x.v} · ${esc(x.brief)} ${x.v!==p.v?btn('compare:'+x.v,'Compare')+btn('restore:'+x.v,'Restore'):''}</div>`).join('')}<br>${btn('delete','Delete project','warn')}`
+ if(tab==='Versions')panel.innerHTML=`${p.kind==='Import'||r.source?'':`<h3>Regenerate from template</h3><p>Replaces edited files in a new snapshot. Previous versions remain available.</p><textarea id="brief" aria-label="New brief">${esc(p.history.at(-1).brief)}</textarea>${modelPicker(home)+btn('rebuild','Generate version')}`}<h3 class="line">History</h3>${p.history.map(x=>`<div class="line">v${x.v} · ${esc(x.brief)} ${x.v!==p.v?btn('compare:'+x.v,'Compare')+btn('restore:'+x.v,'Restore'):''}</div>`).join('')}<br>${btn('delete','Delete project','warn')}`
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 main.onsubmit=e=>{
@@ -325,6 +330,10 @@ main.onsubmit=e=>{
  })
 }
 main.onclick=e=>{
+ const discard=e.target.dataset.discard
+ if(discard)return run(async()=>{
+  if(confirm('Permanently discard this unsaved proposal?')){await api('sourceDiscard',{draft:discard});location.hash==='#home'?await route():go('home')}
+ })
  const key=e.target.dataset.do
  if(!key)return
  const [a,arg]=key.split(':')
