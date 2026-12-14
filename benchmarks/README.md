@@ -1,3 +1,16 @@
+## Evaluating a future local coding model
+
+The reusable runner accepts only an explicitly configured local profile. Example for a trusted, already installed model named coder with LOCAL_CODING_MODEL set to coder and a compatible endpoint on loopback port 1234:
+
+```powershell
+node coding-benchmark.js "Local compatible/coder" direct Inventory --screenshots
+node coding-benchmark.js "Local compatible/coder" team --screenshots
+```
+
+Use an actual local model ID. For Ollama, configure OLLAMA_CODING_MODEL and use the matching Ollama/model ID. Omit the brief name to run all six. Quote the two-word brief name `"Real estate"`. The screenshot option requires a sandbox-capable Chrome and Playwright on NODE_PATH. Direct mode caps requests at two per case. Team mode caps at fourteen. Each case is saved as inert JSON in a fresh ignored releases directory before any optional screenshot attempt. Traffic is restricted by the model adapter to the selected loopback endpoint. No studio account, subscription, project execution or cloud provider is used. The installed lightweight alias is refused.
+
+Compare summary.json, the per-case evidence, actual text files and images against all acceptance criteria. Failed cases or missing requested projections exit nonzero. A zero exit means the requested drafts and optional projections were collected. It grants no functional, visual or security acceptance.
+
 # Six coding briefs on the installed CPU model
 
 2026-12-14 · Qwen2.5 0.5B · local llama.cpp b13171 · synthetic inputs only

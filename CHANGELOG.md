@@ -1,3 +1,11 @@
+# 2026-12-14 · source workflow after 9b39eca
+
+- Added an independent multi-file model contract, local and cloud model selection, optional specialist orchestration and manual JSON exchange. The previous template compiler remains available.
+- Implemented selection-limited changes, signed review drafts, explicit deletion confirmation, version checks, rollback, revalidation and static coverage clues.
+- Added the source workspace, inert multi-page projection, a standalone four-page example, offline viewport measurements and one optional local visual revision.
+- Expanded Guard heuristics, corrected password form defaults, verified link fragments and preserved blocked deployment.
+- Recorded six unsuccessful full project requests, twelve focused requests and twelve static benchmark screenshots, plus a reusable local-only coding benchmark. See benchmarks/README.md for results.
+
 # 0.4 local development · 2026-12-13
 
 - Added Desk, an authenticated local SQLite board with typed records, history, notes, adjacent workflow steps, revision checks and conflict resolution across sessions.

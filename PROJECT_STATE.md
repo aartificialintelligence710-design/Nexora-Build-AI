@@ -1,3 +1,11 @@
+# Source workspace · local development · 2026-12-14
+
+This checkout continues 9b39eca on master. Use git log -1 and git status -sb for the current checkpoint. The compiler is retained as a lightweight option. The new source path accepts structured multi-file responses, supports natural-language scoped requests, persists signed proposals, and appends a version only after review. Its code, adapter and acceptance limits are in README.md and ARCHITECTURE.md. Start the local studio only if it is stopped. Use [the source workspace](http://127.0.0.1:3787/#source). On this host Chrome was left at the expanded example option without submitting a proposal. The private pre-upgrade DB backup is in private/before-source-20261214-011128.db.
+
+The bundled model was measured on six full project requests and twelve narrower HTML/CSS requests. No complete full project qualified. A separately written Form & Field example demonstrates review without a live model. No capable coding or vision model was configured. The specialist workflow uses one selected model in distinct role calls with deterministic checks. General software quality, autonomous delivery, running generated code, deployment, independent runtime assurance, paid integrations and the remaining BRIEF.md requirements are open.
+
+Preserve the archived 0.4 release and original history.bundle. Do not reset to them. The next actions are at the top of TASKS.md. Earlier entries below are historical.
+
 # Nexora Build AI 0.4 · local development · 2026-12-13
 
 The active master checkout descends from verified 0.3 commit b8ac3e6. The original history.bundle ends at 3fa0c21 and has been checked. Use git log -1 and git status -sb for the exact current head. Never reset to an older bundle. Git archives in releases exclude databases, private keys, local models, native runtimes and founder files. No external publication or paid service occurred. All prior checkpoint notes below are historical.
