@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import {DatabaseSync} from 'node:sqlite'
+import {inspect} from './engine.js'
 import studio from './test-studio.cjs'
 import {models,askSource} from './coding-model.js'
 import {changes,applyOperations,contextFor,validateSource} from './changes.js'
@@ -12,6 +13,12 @@ const response=(...operations)=>({summary:'Project source',criteria:['Inspect bo
 const source=response(operation('index.html','<title>Home</title><meta name="viewport"><a href="info.html">Visit</a>'),operation('info.html','<h1>Second page</h1>'),operation('app.mjs','export const data = 3; throw Error("inert")'))
 const brief='Create a studio.'
 const signal=AbortSignal.timeout(90000)
+test('local resources require both the named file and an existing fragment',()=>{
+ const status=ref=>inspect({'index.html':'<a href="'+ref+'">Open</a>','about.html':"<h2 id='work'>Work</h2>"},'Source').tests.find(t=>t.name==='Local resources').status
+ assert.equal(status('about.html?view=1#work'),'Passed')
+ assert.equal(status('about.html#missing'),'Failed')
+ assert.equal(status('missing.html#work'),'Failed')
+})
 test('coding profiles, source scope and dependency boundaries',()=>{
  assert.deepEqual(models({LOCAL_CODING_MODEL:'nexora-qwen,code-a,code-b',OLLAMA_CODING_MODEL:'acme:8b'}).map(x=>x.model),['code-a','code-b','acme:8b'])
  const files={'src/main.js':'export const x = 5','README.md':'notes'}

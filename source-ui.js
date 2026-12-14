@@ -89,10 +89,17 @@ export async function render({page,id,main,api,go,run,home,download}){
  <div id="connected"><label>Model<select name="model">${choices.map(c=>`<option value="${esc(c.id)}" ${c===local?'selected':''}>${esc(c.provider+' / '+c.model)}${c.cloud?' · paid API possible':''}</option>`).join('')}</select></label><p id="methodNote"></p><label id="visualToggle" hidden><input name="visual" type="checkbox"> Request one visual review and at most one revision. Send two passive screenshots to this local model. Up to two extra requests.</label></div>
  <div id="exchange"><p>${!available?'No advanced coding model is configured. ':''}Download your brief and file contract, use a coding tool you trust, then load its JSON response here.</p>
  <button type="submit" value="pack">Download request ↓</button><label>Source response · JSON<input id="response" type="file" accept=".json,application/json"></label>
- <small>No automatic transfer. Your downloaded request contains the brief and selected source.</small></div>
+ <small>No automatic transfer. Your downloaded request contains the brief and selected source.</small>
+ ${project?'':'<details><summary>Explore an example</summary><p>Form &amp; Field is a four-page portfolio written separately by Codex. It demonstrates the review workspace without a model request. Uses one review.</p><button type="button" id="example">Review example portfolio →</button></details>'}</div>
  <p><a href="#account">Provider settings ↗</a></p><button class="primary" id="propose">Create review draft →</button>
  <small>Drafts expire in 24 hours. Review again if the project changes.</small></article></form>${pending(home)}`
  const form=find('#sourceForm'),mode=form.elements.mode
+ const example=find('#example')
+ if(example)example.onclick=()=>run(async()=>{
+  const response=await fetch('/example.json',{redirect:'error'}).then(r=>r.json())
+  const draft=await api('sourcePropose',{mode:'exchange',name:'Form & Field',brief:'Review the included Codex example of a creative design portfolio. No model call.',response})
+  go('proposal/'+draft.id)
+ })
  const sync=()=>{
   find('#connected').hidden=mode.value==='exchange'
   find('#visualToggle').hidden=!choices.find(c=>c.id===form.elements.model.value)?.visual

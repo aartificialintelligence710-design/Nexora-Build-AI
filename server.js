@@ -53,6 +53,7 @@ const pages=new Map([['/',['index.html','text/html']],['/ui.js',['ui.js','text/j
 pages.set('/operations.js',['operations.js','text/javascript'])
 pages.set('/paths.js',['paths.js','text/javascript'])
 pages.set('/routing.js',['routing.js','text/javascript'])
+pages.set('/example.json',['examples/form-field.json','application/json'])
 for(const file of ['source-ui.js','projection.js'])pages.set('/'+file,[file,'text/javascript'])
 let period=0,count=0,auth=0
 function validate(files){

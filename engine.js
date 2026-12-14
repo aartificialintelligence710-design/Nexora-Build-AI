@@ -94,7 +94,15 @@ export function inspect(files,kind){
  if(html!==undefined){
  check('Page title',/<title>[^<]+<\/title>/i.test(html))
  check('Mobile viewport',/name=["']viewport/.test(html))
- check('Local resources',[...html.matchAll(/(?:href|src)="([^"]+)"/g)].every(([,v])=>v.startsWith('#')?html.includes('id="'+v.slice(1)+'"'):Object.hasOwn(files,v.replace(/^\.\//,''))))
+ const ids=new Map()
+ check('Local resources',[...html.matchAll(/\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)].every(m=>{
+  const [url,fragment]=(m[1]??m[2]).split('#')
+  const path=url.split('?')[0].replace(/^\.\//,'').replace(/^\//,'')||'index.html'
+  if(!Object.hasOwn(files,path))return false
+  if(!fragment)return true
+  if(!ids.has(path))ids.set(path,new Set([...files[path].matchAll(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)].map(x=>x[1]??x[2])))
+  return ids.get(path).has(fragment)
+ }))
  }else if(!['Import','Source'].includes(kind))check('Entry page',false)
  check('Source under 100 KiB',Buffer.byteLength(JSON.stringify(files))<102400)
  for(const name of ['Dependency audit','Isolated browser QA','Production configuration','Independent security review'])tests.push({name,status:'Incomplete'})
