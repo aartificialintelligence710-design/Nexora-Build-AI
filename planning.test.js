@@ -11,6 +11,8 @@ test('potentially truncated and mixed-language model copy requests review withou
  assert.ok(copyWarnings(data,'pottery classes').some(s=>s.includes('language')))
  assert.ok(copyWarnings(data,'pottery classes').some(s=>s.includes('repeated')))
  assert.equal(data.headline,text)
+ assert.equal(copyWarnings(normalize({headline:'Free pottery lessons'}),'Pottery').length,1)
+ assert.equal(copyWarnings(normalize({headline:'Free pottery lessons'}),'Free pottery').length,0)
  assert.deepEqual(copyWarnings(normalize({headline:'مقامی باغ'}),'مقامی باغ'),[])
 })
 test('automatic selection prioritizes private workflows and stays within supported project types',()=>{
@@ -25,6 +27,7 @@ test('plain-language sequence grounds the model and unsupported scope survives e
  const input={name:'Store',kind:'Website',brief:'A shop with payments, private accounts and offline support.',validate:()=>{}}
  const first=await workflow({...input,compile:true,auto:true})
  assert.deepEqual(first.report.product.unsupported,['Payments and subscriptions','Offline use','Private accounts'])
+ assert.match(first.files['index.html'],/Unavailable in this local build · Payments and subscriptions/)
  assert.ok(first.report.product.criteria.every(x=>x.status==='Passed'))
  const changed={...first.files,'style.css':first.files['style.css']+' '.repeat(9000),'index.html':first.files['index.html'].replace('id="details"','id="moved"')}
  const {report}=await workflow({...input,brief:'Source edit',files:changed,previous:first.report})

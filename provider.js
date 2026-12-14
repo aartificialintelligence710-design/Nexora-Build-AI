@@ -2,7 +2,7 @@ import {remote,readResponse} from './cloud.js'
 function compactDesign(kind,brief,model){
  const string={type:'string',minLength:1,maxLength:60}
  const properties={headline:string,description:{...string,maxLength:140},accent:{enum:['green','blue','red','purple']}}
- let tail='Use a useful action-oriented heading and short description.'
+ let tail='Use a headline of at most six words. Write one short sentence for the description. Do not invent offers, prices, awards, statistics or guarantees.'
  if(kind==='Records'||kind==='Desk'){
  if(kind==='Desk'){
  properties.entity={type:'string',minLength:1,maxLength:20}

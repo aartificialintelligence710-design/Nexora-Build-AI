@@ -9,7 +9,31 @@ export function normalize(input){
  accent:['green','blue','purple','red'].includes(input?.accent)?input.accent:'',
  layout:input?.layout==='cards'?'cards':'list',fields}
 }
+export const label=s=>typeof s==='string'?s.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,36):''
+export const split=s=>s.split(/\s*(?:,|→|->|\bthen\b|\band\b)\s*/i).map(label).filter(Boolean)
+export function parseField(s){
+ const [name,explicit]=s.split(':')
+ const type=explicit?.trim().toLowerCase()||(/\be-?mail\b/i.test(name)?'email':/\b(?:date|deadline|due)\b/i.test(name)?'date':/\b(?:price|quantity|amount|count|budget|total|cost|value|units|hours|copies|number of)\b/i.test(name)?'number':'text')
+ return {label:label(name),type}
+}
+// Reconcile only clearly enumerated requirements. Free prose remains model input.
+export function requestedFields(brief){
+ const match=brief.match(/\b(?:track|record|capture|store|collect)\s+(?:the following\s+)?([^.;\n]{4,260})[.;\n]?(?:$|\s)/i)
+ if(!match||!match[1].includes(','))return []
+ const items=split(match[1].replace(/^.*\bwith\s+/i,''))
+ if(items.length<2||items.length>8||items.some(k=>k.split(/\s+/).length>4||!/^[-\p{L}\p{N} ]+$/u.test(k)))return []
+ if(new Set(items.map(k=>k.toLowerCase())).size!==items.length)return []
+ return items.map(parseField)
+}
 export function schema(brief,copy){
+ const manual=brief.match(/\bfields?\s*:\s*([^.;\n]+)/i)
+ if(manual){
+  const fields=split(manual[1]).map(parseField)
+  if(fields.length<2||fields.length>8||new Set(fields.map(f=>f.label.toLowerCase())).size!==fields.length||fields.some(f=>!f.label||!['text','number','date','email'].includes(f.type)))throw {status:400,message:'Choose 2–8 unique fields of type text, number, date or email.'}
+  return fields
+ }
+ const specified=requestedFields(brief)
+ if(specified.length)return specified
  const defaults=/inventory|stock/i.test(brief)?['Product','Quantity:number','Price:number']:/appointment|booking/i.test(brief)?['Customer','Appointment:date','Email:email']:['Name','Notes']
  return copy.fields.length?copy.fields:defaults.map(s=>{const [label,type='text']=s.split(':');return {label,type}})
 }

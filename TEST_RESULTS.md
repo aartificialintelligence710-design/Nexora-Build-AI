@@ -1,3 +1,8 @@
+## Model evaluation development
+41/41 Node tests, the original Chrome smoke test, and both Chrome and Edge studio, Records and Desk checks passed at the concurrent edit checkpoint. Desk tests now include two separate sessions for the same account. Conflicting fields require an explicit choice, updates to other fields can be preserved, and the server is unchanged until save. The first conflict test caught duplicate announcements and was rerun successfully after correction.
+
+First 15-case live inference evaluation produced 12 results meeting the original structural checks. Three Records cases were invalid because the evaluation reader passed a trailing parenthesis to JSON.parse. A dedicated parser regression and explicit error categories were added. Real small-model copy included a fabricated free offer, unwanted extra fields, an inaccurate pear/peach substitution and truncated wording. New safeguards flag copy for review, prioritize field lists and show unsupported features on exported pages. Eight focused tests passed. Fresh evaluation in progress.
+
 ## Routing and provider adapters
 39 of 39 Node tests and browser journeys passed with automatic project selection and aligned editor panes. The subsequent three provider tests passed for explicit local fallback, cancellation, hosted fallback refusal, vault binding and synthetic protocol fixtures. No live hosted request.
 

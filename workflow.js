@@ -9,7 +9,7 @@ import {unpack} from './archive.js'
 import {planDesk} from './desk-spec.js'
 import {frontend,backend as deskBackend,deskChecks,windowsContract,retainedDefinition} from './desk.js'
 import {gzipSync} from 'node:zlib'
-import {requirements,architecture,assess,compareReview,measures,copyWarnings} from './planning.js'
+import {requirements,architecture,assess,compareReview,measures,copyWarnings,includeLimits} from './planning.js'
 
 // Constrained, deterministic specialists with one optional inference step.
 // Context is per-request. No source files are passed to the model.
@@ -18,7 +18,9 @@ const stages=[
  if(c.compile)c.plan=requirements(c.brief,c.kind)
  else if(c.previous?.product)c.plan={...c.previous.product,criteria:c.previous.product.criteria.map(t=>t.name)}
  if(c.compile&&c.ai){
- const {copy,tokens,fallback}=await generate(c.brief,c.signal,c.kind,c.config)
+ const gaps=c.plan.unsupported
+ const request=gaps.length?c.brief+'\nImplementation limits. Omit these unavailable features from all copy: '+gaps.join(', ')+'.':c.brief
+ const {copy,tokens,fallback}=await generate(request,c.signal,c.kind,c.config)
  c.fallback=fallback
  c.copy=normalize(copy);c.design=copy;c.tokens=tokens
  c.copyWarnings=copyWarnings(c.copy,c.brief)
@@ -55,6 +57,7 @@ const stages=[
  ['Frontend',c=>{
  if(c.compile){
  const {['start.cjs']:backend,...client}=c.spec?frontend(c.spec):build(c.name,c.brief,c.kind,c.copy)
+ includeLimits(client,c.brief,c.kind)
  c.files=client;c.backend=backend
  }
  c.validate(c.files)
@@ -124,9 +127,14 @@ const stages=[
  const status=c.container?await sandbox(c.files,c.kind,process.env.QA_IMAGE,{name:c.name,brief:c.brief,copy:c.copy}):'Not applicable'
  c.report.tests.push({name:'Disposable container API fixture',status})
  assess(c.report,c.plan)
+ if(c.compile&&c.kind==='Records')c.report.recordFields=c.copy.fields
  if(c.copyWarnings?.length){
  c.report.copyWarnings=c.copyWarnings
  c.report.tests.push({name:'Generated wording review',status:'Incomplete'})
+ }
+ if(!c.compile&&c.previous?.copyWarnings?.length){
+  c.report.copyWarnings=c.previous.copyWarnings
+  c.report.tests.push({name:'Generated wording review',status:'Incomplete'})
  }
  return (c.desk?'Desk kernel / '+c.report.tests.filter(x=>x.name.startsWith('Desk kernel')&&x.status==='Passed').length+' checks passed':'Container fixture / '+status)+(c.missing.length?' / missing '+c.missing.join(', '):'')
  }],

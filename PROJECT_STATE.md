@@ -1,3 +1,6 @@
+## Generation quality checks in progress
+The 15-case synthetic evaluation runs with node evaluate-local.js. It does not execute model code. The initial Records result parser required correction. See TEST_RESULTS.md. The static regression test is generation-cases.test.js.
+
 ## Local routing and fallback
 Auto selection explains the proposed project type before building. NEXORA_LOCAL_FALLBACK defaults off. No configured hosted credentials. Full release checks are in progress.
 

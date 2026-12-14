@@ -1,3 +1,4 @@
+import {includeLimits} from './planning.js'
 import {spawn} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
 import {build} from './engine.js'
@@ -88,7 +89,7 @@ export async function sandbox(files,kind,image=process.env.QA_IMAGE,design,run=c
  running=true
  try{
  const args=options(image,name)
- const expected=patch(build(design.name,design.brief,kind,design.copy))
+ const expected=patch(includeLimits(build(design.name,design.brief,kind,design.copy),design.brief,kind))
  if(!isDeepStrictEqual(files,expected))return 'Incomplete'
  let status='Incomplete'
  try{

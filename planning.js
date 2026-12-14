@@ -31,6 +31,12 @@ export function copyWarnings(copy,brief){
  if(copy.headline.length>=60||copy.description.length>=140)notes.push('Check for cut-off words in the heading or introduction.')
  if(!/\p{Script=Han}/u.test(brief)&&values.some(s=>/[a-z]\p{Script=Han}/iu.test(s)))notes.push('Check unexpected language changes in the generated wording.')
  if(new Set(copy.items.filter(Boolean).map(x=>x.toLowerCase())).size<copy.items.filter(Boolean).length)notes.push('Review repeated section names.')
+ for(const pattern of [/\b(?:free|complimentary|no cost)\b/i,/\b(?:certified|guaranteed|award.winning)\b/i,/[$€£]\d|\d+%/]){
+  if(!pattern.test(brief)&&values.some(v=>pattern.test(v))){
+   notes.push('Check offers, prices or credentials that were absent from the brief.')
+   break
+  }
+ }
  return notes
 }
 export function architecture(kind){
@@ -46,6 +52,15 @@ export function architecture(kind){
  }
  if(kind==='Import')return {boundary:'Static inspection only',controls:['No build, install or execution'],open:['Unknown dependencies and runtime behavior']}
  return {boundary:'Static browser content',controls:['Review resource references and page policy'],open:kind==='PWA'?['Cache updates and offline behavior require browser checks']:['Test screen readers and navigation in a browser']}
+}
+export function includeLimits(files,brief,kind){
+ const {unsupported}=requirements(brief,kind)
+ if(!unsupported.length)return files
+ // Only fixed capability names can enter the generated notice.
+ const notice='<div class="limits" role="note">Unavailable in this local build · '+unsupported.join(', ')+'</div>'
+ files['index.html']=files['index.html'].replace('<main>',notice+'<main>')
+ files['style.css']+='\n.limits{border:1px solid #e4b570;background:#fff6de;color:#713f12;padding:12px 16px;margin:20px auto;width:min(100%,1100px);border-radius:10px;font:600 14px/1.5 system-ui}'
+ return files
 }
 export function assess(report,plan){
  if(!plan)return

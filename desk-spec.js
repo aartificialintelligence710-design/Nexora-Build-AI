@@ -1,4 +1,4 @@
-import {normalize} from './records.js'
+import {normalize,label,split,parseField,requestedFields} from './records.js'
 
 const patterns=[
  [/ticket|support|issue/i,'Ticket','Subject,Requester:email,Due date:date','New,Assigned,Resolved'],
@@ -9,22 +9,6 @@ const patterns=[
  [/project|freelanc|client/i,'Project','Client,Project,Due date:date,Budget:number','Planned,Active,Review,Delivered'],
  [/.*/,'Task','Title,Due date:date,Owner','Planned,Active,Done']
 ]
-const label=s=>typeof s==='string'?s.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,36):''
-const split=s=>s.split(/\s*(?:,|→|->|\bthen\b|\band\b)\s*/i).map(label).filter(Boolean)
-function parseField(s){
- const [name,explicit]=s.split(':')
- const type=explicit?.trim().toLowerCase()||(/e-?mail/i.test(name)?'email':/date|deadline|due/i.test(name)?'date':/price|quantity|amount|count|budget|total|cost|value|units|hours|number/i.test(name)?'number':'text')
- return {label:label(name),type}
-}
-// Reconcile only clearly enumerated requirements. Free prose remains model input.
-function requestedFields(brief){
- const match=brief.match(/\b(?:track|record|capture|store|collect)\s+(?:the following\s+)?([^.;\n]{4,260})[.;\n]?(?:$|\s)/i)
- if(!match||!match[1].includes(','))return []
- const items=split(match[1].replace(/^.*\bwith\s+/i,''))
- if(items.length<2||items.length>8||items.some(k=>k.split(/\s+/).length>4||!/^[-\p{L}\p{N} ]+$/u.test(k)))return []
- if(new Set(items.map(k=>k.toLowerCase())).size!==items.length)return []
- return items.map(parseField)
-}
 export function planDesk(name,brief,copy={}){
  const [,noun,defaults,flow]=patterns.find(([pattern])=>pattern.test(brief))
  const manual=brief.match(/\bfields?\s*:\s*([^.;\n]+)/i)
