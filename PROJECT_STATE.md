@@ -1,3 +1,6 @@
+## Email verification
+Optional, default-off HTTPS verification relay and one-time challenge implemented. No email sent. Windows contract remains opt-in. Run full tests after ongoing generator improvements.
+
 ## Run journal and separated checks
 Server-recorded stage transitions now back the live studio. Account shows the ten most recent build outcomes. Primary review, patch proposal and independent confirmation run in separate workflow stages, each with measured timings. Next add product criteria, security assumptions and change analysis and rerun live tests.
 

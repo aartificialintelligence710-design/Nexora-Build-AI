@@ -1,3 +1,6 @@
+## Account verification
+32 of 32 Node tests plus browser.cjs and Chrome and Edge journeys, Records and Desk checks passed at c9a0d43. After email changes five focused verification and journal tests passed, including a synthetic delivery adapter. No live relay was configured or used.
+
 ## Windows resource limits and build planning
 The supervisor read back 256 MiB, 25% CPU and one process on all three Windows test jobs. A fourth isolated Windows contract launched by a real Desk build completed five kernel checks. Overall network isolation remains Incomplete. Three focused Desk and planning tests passed. Real Qwen and Chrome verified live progress, saved history, Website and Records output and the explicit Desk workflow. Repeated inference exposed extra fields, prompting tighter grounding and another test run.
 

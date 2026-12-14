@@ -14,6 +14,7 @@ import {randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {workflow} from './workflow.js'
 import {runJournal} from './runs.js'
+import {relay,verification} from './verification.js'
 import {hash} from './engine.js'
 import {generate,configuration} from './provider.js'
 import {zip} from './zip.js'
@@ -22,6 +23,7 @@ const db=new DatabaseSync(process.env.DB||'studio.db')
 db.exec(readFileSync('schema.sql','utf8'))
 migrateLegacy(db)
 const journal=runJournal(db)
+const addresses=verification(db,relay())
 const key=signingKey(process.env.DB===':memory:'),issuer=publicKey(key)
 const payments=process.env.STRIPE_TEST_SECRET?stripeSandbox(process.env.STRIPE_TEST_SECRET):null
 function currentPlan(uid){
@@ -166,6 +168,16 @@ http.createServer(async(q,r)=>{
  event(uid,'provider saved / '+provider)
  return send({})
  }
+ if(a==='sendVerification'){
+ const outcome=await addresses.issue(uid,token)
+ event(uid,'verification requested')
+ return send(outcome)
+ }
+ if(a==='verifyEmail'){
+ const outcome=addresses.confirm(uid,token,b.code)
+ event(uid,'email confirmed')
+ return send(outcome)
+ }
  if(a==='forget'){
  run('DELETE FROM profiles WHERE owner=?',uid)
  event(uid,'provider removed')
@@ -233,7 +245,7 @@ http.createServer(async(q,r)=>{
  run('UPDATE users SET tokens=tokens+? WHERE id=?',result.tokens,uid)
  return send({tokens:result.tokens})}catch(e){if(e.status===429)throw e;fail('Model unavailable or busy',503)}
  }
- if(a==='home')return send({maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
+ if(a==='home')return send({verification:addresses.state(uid,token),maintenance,tiers,usage,providers,profile,vault:enabled(),events:all('SELECT action,created FROM events WHERE owner=? ORDER BY id DESC LIMIT 12',uid),user,admin,needsProof,plans,projects:list(),model:configuration()?.model||null,provider:configuration()?.provider||null,ledger:all('SELECT plan,created FROM ledger WHERE owner=? ORDER BY id DESC LIMIT 50',uid)})
  if(a==='admin'&&admin)return send({events:all('SELECT owner,action,created FROM events ORDER BY id DESC LIMIT 50'),users:all('SELECT id,email,plan,tokens,coalesce(scans,0) scans,coalesce(requests,0) requests FROM users LEFT JOIN usage ON owner=id AND period=?',periodKey),projects:one('SELECT count(*) AS total FROM projects'),reports:one('SELECT count(*) AS total FROM versions'),tickets:all('SELECT id,owner,message,closed FROM tickets LEFT JOIN resolutions ON ticket=id ORDER BY id DESC LIMIT 100'),memory:Math.round(process.memoryUsage().rss/1048576),uptime:Math.round(process.uptime())})
  if(admin&&a==='maintenance'&&typeof b.enabled==='boolean'){
  run("INSERT OR REPLACE INTO settings VALUES('maintenance',?)",b.enabled?'on':'off')
