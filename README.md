@@ -56,5 +56,5 @@ Use a disposable checkout, synthetic data, and keep the required loopback ports 
 
 ## Project status and license
 
-This repository is in development. No public open-source release or license is declared by this README. The maintainer must confirm release scope, rights and licensing before publication. See [release readiness](OPEN_SOURCE_READINESS.md).
+This repository is in development. The proposed original project source is licensed under the [MIT License](LICENSE); third-party materials retain their own terms (see [third-party notices](THIRD_PARTY_NOTICES.md)). Release scope, privacy and third-party rights must be verified before changing visibility. See [release readiness](OPEN_SOURCE_READINESS.md).
 
