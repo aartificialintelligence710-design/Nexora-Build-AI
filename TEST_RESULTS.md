@@ -1,3 +1,16 @@
+# Local release checks · 2026-12-28
+
+Tested the original GitHub checkpoint `073c9a3` in a separate Windows checkout with Node.js 24.24.0 and Playwright 1.62.1. Repeated the Node suite and Chrome smoke test with the changes in `063e151`. The browser smoke fixture now uses an address under the reserved .test domain. Application runtime files matched the original checkpoint.
+
+| Check | Observed result |
+| --- | --- |
+| `node --test --test-concurrency=2 tests.js *.test.js` | 53 passed, 0 failed, 0 skipped, 0 cancelled on both runs |
+| `node browser.cjs` | Chrome passed ZIP download, Guard import, activity, recheck and logout on both runs. Unauthenticated checks returned 401 as expected. |
+| `journeys.cjs`, `records-browser.cjs`, `desk-browser.cjs`, `source-browser.cjs` | All four passed sequentially on Chrome 159.0.8154.113 and Edge 159.0.4402.78 with disposable accounts or local fixtures. |
+| `node visual-test.js` | An initial restricted run stopped at browser page creation with exit 13. An offline rerun with Chrome's native sandbox passed. Synthetic mobile overflow fell from 583 px to 0 px. |
+
+See [installation and reproduction steps](INSTALL.md#run-the-checks). The runs used synthetic inputs and covered the production refusal. Live provider, billing, relay, model quality and independent worker isolation checks remain outside this run. The [historical model results](benchmarks/README.md) still record six rejected full projects.
+
 # Verification of source architecture · 2026-12-14
 
 - Node 24.24.0 ran `node --test --test-concurrency=2 tests.js *.test.js`. The 0.4 baseline passed 44 tests. The final run passed 53 tests with zero failures, skips or cancellations. The new cases cover scoped operations, synthetic six-provider contracts, bounded retries, specialist handoffs, regression rollback, cross-owner refusal, signed review and tampering, approval and replay, stale and deleted files, restore, form defaults, install hook findings, source clues and local benchmark boundaries.

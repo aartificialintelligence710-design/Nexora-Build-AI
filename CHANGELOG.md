@@ -1,3 +1,9 @@
+# 2026-12-28 · source release preparation
+
+- Added a clean-install guide and an example review path with no provider dependency.
+- Updated contributor guidance, third-party provenance, optional model settings and exclusions for local keys, databases and environment files.
+- Switched the smoke test to a reserved email domain. Recorded [fresh test results](TEST_RESULTS.md) and the [history and screenshot review](PUBLIC_RELEASE_REVIEW.md).
+
 # 2026-12-14 · source workflow after 9b39eca
 
 - Added an independent multi-file model contract, local and cloud model selection, optional specialist orchestration and manual JSON exchange. The previous template compiler remains available.
