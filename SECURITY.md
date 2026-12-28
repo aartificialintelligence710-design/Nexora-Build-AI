@@ -6,7 +6,7 @@ Nexora Build AI is an experimental local development project, not a production-r
 
 ## Reporting a suspected vulnerability
 
-Use GitHub's private vulnerability reporting feature if it is enabled for this repository. Otherwise, contact the maintainer through a private channel you already have; ask for a secure reporting channel without posting vulnerability details publicly.
+Open the [Security tab](https://github.com/aartificialintelligence710-design/Nexora-Build-AI/security) and choose **Report a vulnerability** when available. If that option is missing, request a private channel from the maintainer. A public request should say only that you need a private reporting contact.
 
 Provide the affected commit, component, impact, and reproducible steps using synthetic data. Remove secrets and personal information. Do not include production credentials, actual customer data, or third-party targets.
 

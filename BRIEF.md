@@ -10,7 +10,7 @@ Do not merely generate a landing page, visual prototype, development plan, or si
 
 Work autonomously within the permissions and resources available to you. Make sensible technical decisions without repeatedly asking the founder unnecessary questions.
 
-The founder is a non-technical entrepreneur with a very limited initial budget. Prioritize automation, simplicity, reliability, security, scalability, and minimal operating costs.
+Prioritize accessible setup, automation, reliability, security, scalability and low operating costs.
 
 ## 2. PRODUCT IDENTITY
 
@@ -671,7 +671,7 @@ Support:
 
 Create a payment-provider abstraction suitable for an internationally operated business.
 
-Do not assume any payment provider is available to a Pakistan-based founder.
+Verify regional availability before selecting a payment provider.
 
 Keep payment integration in sandbox or test mode until legitimate merchant credentials and eligibility are confirmed.
 

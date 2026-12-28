@@ -1,5 +1,6 @@
 {
   "name": "nexora-build",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
